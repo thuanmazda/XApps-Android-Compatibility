@@ -14,6 +14,24 @@ android {
         versionName rootProject.ext.xappsVersionName
         ndk { abiFilters 'arm64-v8a' }
     }
+    flavorDimensions = ['device']
+    productFlavors {
+        standard {
+            dimension 'device'
+            buildConfigField 'String', 'TARGET_DEVICE', '"generic"'
+            buildConfigField 'String', 'TARGET_MODEL', '"generic"'
+            buildConfigField 'int', 'TARGET_SDK_BASELINE', '33'
+            buildConfigField 'String', 'TARGET_ROM', '"AOSP / Generic"'
+        }
+        mi10sAndroid13 {
+            dimension 'device'
+            minSdk 33
+            buildConfigField 'String', 'TARGET_DEVICE', '"thyme"'
+            buildConfigField 'String', 'TARGET_MODEL', '"M2102J2SC"'
+            buildConfigField 'int', 'TARGET_SDK_BASELINE', '33'
+            buildConfigField 'String', 'TARGET_ROM', '"HyperOS 1.0 China (V816.0.4.0.TGACNXM)"'
+        }
+    }
     buildTypes {
         release { signingConfig signingConfigs.debug; minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' }
     }
