@@ -78,26 +78,36 @@ public final class XiaomiFrameworkCompat {
         return sIsChinaBuild;
     }
 
+    /** Returns the detected ROM family. */
+    public static RomFamily getRomFamily() {
+        return RomDetection.getRomFamily();
+    }
+
     /**
-     * Resolves the single-key policy rule class across HyperOS 1.0 (Android 13) and newer versions.
-     * Order of candidate resolution:
-     * 1. com.android.server.policy.MiuiSingleKeyRule (HyperOS 1.0 / Android 13)
-     * 2. com.android.server.policy.singlekeyrule.PowerKeyRule (HyperOS 1.0 variant)
-     * 3. com.android.server.input.shortcut.singlekeyrule.PowerKeyRule (HyperOS 2.0 / Android 15)
-     * 4. com.android.server.policy.MiuiPhoneWindowManager (Legacy MIUI fallback)
+     * Resolves the single-key policy rule class across MIUI 13, 14, and HyperOS 1, 2, 3.
      */
     public static Class<?> resolvePowerKeyRuleClass(ClassLoader classLoader) {
-        String[] candidates = new String[]{
+        String[] adapterCandidates = RomAdapterFactory.getCurrentAdapter().getPowerKeyRuleCandidates();
+        String[] fallbackCandidates = new String[]{
                 "com.android.server.policy.MiuiSingleKeyRule",
                 "com.android.server.policy.singlekeyrule.PowerKeyRule",
                 "com.android.server.input.shortcut.singlekeyrule.PowerKeyRule",
                 "com.android.server.policy.MiuiPhoneWindowManager"
         };
-        for (String candidate : candidates) {
+        for (String candidate : adapterCandidates) {
             try {
                 Class<?> cls = Class.forName(candidate, false, classLoader);
                 if (cls != null) {
-                    Log.d(TAG, "Resolved power key rule class: " + candidate);
+                    Log.d(TAG, "Resolved power key rule class from ROM adapter: " + candidate);
+                    return cls;
+                }
+            } catch (ClassNotFoundException ignored) {}
+        }
+        for (String candidate : fallbackCandidates) {
+            try {
+                Class<?> cls = Class.forName(candidate, false, classLoader);
+                if (cls != null) {
+                    Log.d(TAG, "Resolved power key rule class from fallback: " + candidate);
                     return cls;
                 }
             } catch (ClassNotFoundException ignored) {}

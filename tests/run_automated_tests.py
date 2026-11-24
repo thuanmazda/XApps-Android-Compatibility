@@ -302,11 +302,19 @@ def test_regression_and_crash_audit():
     return True
 
 def test_phase9_root_audit():
-    print("[TEST 12/12] Running Phase 9 Root Module Integrity & Security Audit...")
+    print("[TEST 12/13] Running Phase 9 Root Module Integrity & Security Audit...")
     res = subprocess.run([sys.executable, "tests/test_phase9_root_audit.py"], capture_output=True, text=True)
     assert res.returncode == 0, f"Phase 9 audit failed: {res.stderr}"
     assert "PHASE 9 AUDIT TESTS PASSED SUCCESSFULLY" in res.stdout
     print("  PASS: Phase 9 Root Module Integrity & Security Audit verified.")
+    return True
+
+def test_phase10_multi_rom():
+    print("[TEST 13/13] Running Phase 10 Multi-ROM Compatibility Architecture Tests...")
+    res = subprocess.run([sys.executable, "tests/test_phase10_multi_rom.py"], capture_output=True, text=True)
+    assert res.returncode == 0, f"Phase 10 test failed: {res.stderr}"
+    assert "PHASE 10 MULTI-ROM ARCHITECTURE TESTS PASSED" in res.stdout
+    print("  PASS: Phase 10 Multi-ROM Compatibility Architecture verified.")
     return True
 
 if __name__ == "__main__":
@@ -326,6 +334,7 @@ if __name__ == "__main__":
     ok = ok and test_xnotify_features()
     ok = ok and test_regression_and_crash_audit()
     ok = ok and test_phase9_root_audit()
+    ok = ok and test_phase10_multi_rom()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")
