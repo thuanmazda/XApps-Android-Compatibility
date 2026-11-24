@@ -127,6 +127,10 @@ final class PasskeyHooks {
     }
 
     private static void hookSettings(HookInstaller hooks, ClassLoader loader, String apkPath) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT < 34) {
+            hooks.info("PASSKEY: Settings credential picker requires Android 14+ (skipped on Android 13)");
+            return;
+        }
         Field international = Class.forName("miui.os.Build", false, loader).getDeclaredField("IS_INTERNATIONAL_BUILD");
         international.setAccessible(true);
         List<Method> global = new ArrayList<>();
