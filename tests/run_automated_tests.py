@@ -169,6 +169,23 @@ def test_shell_script_syntax():
     print(f"  PASS: All {len(scripts)} root module shell scripts validated.")
     return True
 
+def test_android13_guards():
+    print("[TEST 6/6] Validating Android 13 SDK gates and runtime guards...")
+    # Check library.gradle
+    with open("library.gradle", "r", encoding="utf-8") as f:
+        lib_content = f.read()
+        assert "minSdk 33" in lib_content, "library.gradle does not contain minSdk 33"
+    # Check app/build.gradle
+    with open("app/build.gradle", "r", encoding="utf-8") as f:
+        app_content = f.read()
+        assert "minSdk 33" in app_content, "app/build.gradle does not contain minSdk 33"
+    # Check PasskeyHooks.java
+    with open("xgoogle/src/main/java/io/github/leekin2/xgoogle/PasskeyHooks.java", "r", encoding="utf-8") as f:
+        passkey_content = f.read()
+        assert "android.os.Build.VERSION.SDK_INT < 34" in passkey_content, "PasskeyHooks missing Android 14 SDK guard"
+    print("  PASS: Android 13 SDK gates and Passkey runtime guards verified.")
+    return True
+
 if __name__ == "__main__":
     print("==================================================")
     print("XApps Android 13 Port - Automated Verification Suite")
@@ -179,6 +196,7 @@ if __name__ == "__main__":
     ok = ok and test_receive_screen_binding()
     ok = ok and test_coordinates_and_regions()
     ok = ok and test_shell_script_syntax()
+    ok = ok and test_android13_guards()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")
