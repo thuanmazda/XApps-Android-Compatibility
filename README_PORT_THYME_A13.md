@@ -21,8 +21,8 @@ Upstream XApps was engineered with a strict minimum requirement of Android 15+ (
 
 | File | Size | Description | SHA-256 Checksum |
 |---|---|---|---|
-| `XApps-1.0.6-thyme-a13.zip` | ~11.0 MB | Complete flashable root module (KernelSU / Magisk / APatch) containing the release APK, permissions overlays, and startup scripts | `2817fbe5b56574581970d7a2dabd1d9e85154f20b40c0aad254b2b9fda250fd3` |
-| `XApps-1.0.6-thyme-a13.apk` | ~8.7 MB | Standalone optimized release APK (`minSdk 33`, `targetSdk 36`, `arm64-v8a`) | `54a5a2862177dac9d1277effc10cf072d6ac7fe8800863eaae9d96b1e293e273` |
+| `XApps-1.0.6-thyme-a13.zip` | 11.5 MB | Complete flashable root module (KernelSU / Magisk / APatch) containing the release APK, permissions overlays, and startup scripts | `dedda25a1dc326fa8ff1e56245a759fd79b0dc5e8d852019114182fb394bc937` |
+| `XApps-1.0.6-thyme-a13.apk` | 9.1 MB | Standalone optimized release APK (`minSdk 33`, `targetSdk 36`, `arm64-v8a`) | `467a35aa5a7ca54808fe172c1ca8d0f2ee5ae7ea7d42364d04f75cab05c2e1ae` |
 
 ---
 
