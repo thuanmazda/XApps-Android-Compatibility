@@ -1,0 +1,73 @@
+name: Build & Test XApps Android Compatibility Edition
+
+on:
+  push:
+    branches: [ "main", "android13-port" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main", "android13-port" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Verify (Android 13 / Multi-ROM)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Install Platforms
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-33" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0"
+
+      - name: Run Automated Test Harness (14 Suites)
+        run: |
+          python tests/run_automated_tests.py
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Mi 10S Android 13 Release APK
+        run: |
+          ./gradlew :app:assembleMi10sAndroid13Release --stacktrace
+
+      - name: Package Root Companion ZIP
+        run: |
+          python packaging/package_release.py
+
+      - name: Verify Artifact Checksums
+        run: |
+          sha256sum release_out/*.apk release_out/*.zip || sha256sum app/build/outputs/apk/mi10sAndroid13/release/*.apk
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: xapps-a13-artifacts
+          path: |
+            release_out/*.apk
+            release_out/*.zip
+            release_out/SHA256SUMS.txt
+            app/build/outputs/apk/mi10sAndroid13/release/*.apk
+          if-no-files-found: warn

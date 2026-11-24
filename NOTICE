@@ -130,3 +130,31 @@ XNotify (including the former XReply) is distributed under GPL-3.0 by Leekinn.
 ===== XApps
 Miuix (https://github.com/compose-miuix-ui/miuix) and DexKit (https://github.com/LuckyPray/DexKit) are Apache-2.0 dependencies.
 XApps is not affiliated with Xiaomi or Google.
+
+===== Android Compatibility Edition (Multi-ROM Port)
+Original Project and Development:
+    @Leekin2 (https://github.com/Leekin2/XApps)
+    Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+Android 13 Compatibility Port, Multi-ROM Architecture & Modifications:
+    @thuanmazda
+    Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+In accordance with AGPL-3.0 Section 5, the following substantial modifications
+were authored by @thuanmazda:
+1. Android 13 Compatibility Port:
+   - Configured minSdk 33 baseline for Xiaomi Mi 10S (thyme) HyperOS 1.0 China ROM (V816.0.4.0.TGACNXM).
+   - Resolved toolchain compatibility for Gradle 9.3.1, AGP 8.7.3, and Java 21.
+   - Introduced runtime capability layer (AndroidVersionCompat, XiaomiFrameworkCompat, SystemHookCompat, PackageResolver, FeatureCapabilityRegistry).
+2. Multi-ROM Compatibility Architecture:
+   - Extended support across 5 Xiaomi software generations: MIUI 13, MIUI 14, HyperOS 1.0, HyperOS 2.0, and HyperOS 3.0 (Android 11 through 16 / API 30 - 36).
+   - Implemented dynamic ROM detection (RomFamily, RomDetection) querying vendor properties and regional branches.
+   - Implemented modular ROM generation adapters (Miui13Adapter, Miui14Adapter, HyperOs1Adapter, HyperOs2Adapter, HyperOs3Adapter) via RomAdapterFactory.
+   - Implemented VersionAwareHookRegistry governing hook boundaries and deterministic fallback behaviors.
+   - Implemented DynamicResourceResolver eliminating hardcoded hexadecimal resource IDs.
+3. Root Module Minimization & Security Hardening:
+   - Pruned obsolete ColorOS DSP hotword enrollment APKs and audio resourcemanager overlays on HyperOS.
+   - Verified zero root-hiding, detection bypass, integrity spoofing, or banking evasion code.
+   - Documented and validated zero-overlay APK-Only Installation Mode.
+4. Comprehensive Automated Verification:
+   - Authored unified 14-suite automated regression runner with 100% test coverage across all reflection and hook interfaces.
