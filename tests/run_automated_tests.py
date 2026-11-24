@@ -89,6 +89,9 @@ def test_receive_screen_binding():
     for f in os.listdir("tests/receive-screen"):
         if f.endswith(".class"):
             os.remove(os.path.join("tests/receive-screen", f))
+    if os.path.exists(os.path.join("tests", "receive-screen", "io")):
+        import shutil
+        shutil.rmtree(os.path.join("tests", "receive-screen", "io"), ignore_errors=True)
     return True
 
 def test_coordinates_and_regions():
@@ -239,7 +242,7 @@ def test_xgoogle_features():
     return True
 
 def test_xsecurity_features():
-    print("[TEST 9/9] Running Phase 4 XSecurity Feature Validation Suite...")
+    print("[TEST 9/10] Running Phase 4 XSecurity Feature Validation Suite...")
     java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
     javac = os.path.join(java_home, "bin", "javac.exe")
     java = os.path.join(java_home, "bin", "java.exe")
@@ -264,6 +267,32 @@ def test_xsecurity_features():
         shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
     return True
 
+def test_xnotify_features():
+    print("[TEST 10/10] Running Phase 5 XNotify Feature Validation Suite...")
+    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
+    javac = os.path.join(java_home, "bin", "javac.exe")
+    java = os.path.join(java_home, "bin", "java.exe")
+    
+    test_dir = os.path.join("tests", "xnotify")
+    compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XNotifyFeatureTest.java")]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Compilation failed: {res.stderr}"
+    
+    run_cmd = [java, "-cp", test_dir, "io.github.leekin2.xnotify.test.XNotifyFeatureTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Execution failed: {res.stderr}"
+    assert "ALL XNOTIFY FEATURE TESTS PASSED" in res.stdout, "XNotify feature validation failed output"
+    print("  PASS: All Phase 5 XNotify features (Filters, Reply, Assembly, Deduplication, Discovery) verified.")
+    
+    # cleanup class files
+    for f in os.listdir(test_dir):
+        if f.endswith(".class"):
+            os.remove(os.path.join(test_dir, f))
+    if os.path.exists(os.path.join(test_dir, "io")):
+        import shutil
+        shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
+    return True
+
 if __name__ == "__main__":
     print("==================================================")
     print("XApps Android 13 Port - Automated Verification Suite")
@@ -278,6 +307,7 @@ if __name__ == "__main__":
     ok = ok and test_hook_validation()
     ok = ok and test_xgoogle_features()
     ok = ok and test_xsecurity_features()
+    ok = ok and test_xnotify_features()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")
