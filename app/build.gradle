@@ -8,7 +8,7 @@ android {
     buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'io.github.leekin2.xapps'
-        minSdk 35
+        minSdk 33
         targetSdk 36
         versionCode rootProject.ext.xappsVersionCode
         versionName rootProject.ext.xappsVersionName

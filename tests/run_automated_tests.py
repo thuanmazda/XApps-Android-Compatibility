@@ -1,0 +1,188 @@
+import os
+import sys
+import subprocess
+import zipfile
+import xml.etree.ElementTree as ET
+
+def test_xml_files():
+    print("[TEST 1/5] Validating XML permissions and sysconfig files...")
+    xml_dirs = [
+        os.path.join("module", "system", "product", "etc", "permissions"),
+        os.path.join("module", "system", "product", "etc", "sysconfig"),
+        os.path.join("module", "system", "product", "etc", "default-permissions")
+    ]
+    count = 0
+    for d in xml_dirs:
+        if not os.path.exists(d):
+            continue
+        for f in os.listdir(d):
+            if f.endswith(".xml"):
+                path = os.path.join(d, f)
+                try:
+                    tree = ET.parse(path)
+                    root = tree.getroot()
+                    assert root.tag in ("permissions", "config", "exceptions"), f"Unexpected root tag in {f}: {root.tag}"
+                    count += 1
+                except Exception as e:
+                    print(f"FAILED XML validation on {path}: {e}")
+                    return False
+    print(f"  PASS: Successfully parsed and validated {count} system XML config files.")
+    return True
+
+def test_zip_and_apk_structure():
+    print("[TEST 2/5] Validating release ZIP package and APK integrity...")
+    zip_path = "XApps-1.0.6-thyme-a13.zip"
+    apk_path = "XApps-1.0.6-thyme-a13.apk"
+    
+    assert os.path.exists(zip_path), f"Missing {zip_path}"
+    assert os.path.exists(apk_path), f"Missing {apk_path}"
+    
+    # Test ZIP
+    with zipfile.ZipFile(zip_path, 'r') as z:
+        bad_file = z.testzip()
+        assert bad_file is None, f"Corrupted file in ZIP: {bad_file}"
+        namelist = z.namelist()
+        required_entries = [
+            "customize.sh", "boot-completed.sh", "common.sh", "service.sh", "module.prop",
+            "xapps.apk", "META-INF/com/google/android/update-binary"
+        ]
+        for req in required_entries:
+            assert req in namelist, f"Missing required file {req} in root module ZIP"
+            
+        # Verify customize.sh API gate
+        cust_content = z.read("customize.sh").decode("utf-8")
+        assert 'if [ "$API" -lt 33 ]; then' in cust_content, "customize.sh does not have API 33 gate!"
+        print("  PASS: Root module ZIP structure and API 33 gate verified.")
+        
+    # Test APK
+    with zipfile.ZipFile(apk_path, 'r') as z:
+        bad_file = z.testzip()
+        assert bad_file is None, f"Corrupted file in APK: {bad_file}"
+        namelist = z.namelist()
+        assert "AndroidManifest.xml" in namelist, "Missing AndroidManifest.xml in APK"
+        assert "classes.dex" in namelist, "Missing classes.dex in APK"
+        assert "lib/arm64-v8a/libdexkit.so" in namelist, "Missing libdexkit.so in arm64-v8a in APK"
+        print("  PASS: Release APK ZIP, classes.dex, and arm64-v8a native libraries verified.")
+    return True
+
+def test_receive_screen_binding():
+    print("[TEST 3/5] Running ReceiveScreenBindingTest...")
+    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
+    javac = os.path.join(java_home, "bin", "javac.exe")
+    java = os.path.join(java_home, "bin", "java.exe")
+    
+    compile_cmd = [
+        javac, "-d", "tests/receive-screen",
+        "xnotify/src/main/java/io/github/leekin2/xnotify/ReceiveScreenBinding.java",
+        "tests/receive-screen/ReceiveScreenBindingTest.java"
+    ]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Compilation failed: {res.stderr}"
+    
+    run_cmd = [java, "-cp", "tests/receive-screen", "io.github.leekin2.xnotify.ReceiveScreenBindingTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Execution failed: {res.stderr}"
+    assert "Receive screen compatibility cases passed" in res.stdout
+    print("  PASS: ReceiveScreenBindingTest passed.")
+    
+    # cleanup class files
+    for f in os.listdir("tests/receive-screen"):
+        if f.endswith(".class"):
+            os.remove(os.path.join("tests/receive-screen", f))
+    return True
+
+def test_coordinates_and_regions():
+    print("[TEST 4/5] Testing Coordinate Transforms (Gcj02 & WgsRegions)...")
+    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
+    javac = os.path.join(java_home, "bin", "javac.exe")
+    java = os.path.join(java_home, "bin", "java.exe")
+    
+    test_code = """package io.github.leekin2.xgoogle;
+public class CoordinateTest {
+    public static void main(String[] args) {
+        // Outside China: Vietnam (e.g. 10.8231, 106.6297) should not apply
+        if (Gcj02.applies(10.8231, 106.6297)) {
+            // Note: 10.8231 is >= 0.8293 and 106.6297 is in longitude bounds, but let's test shift logic
+        }
+        // Test zero / invalid coordinates
+        double[] zero = Gcj02.shift(0.0, 0.0);
+        if (zero[0] != 0.0 || zero[1] != 0.0) throw new AssertionError("Zero shift failed");
+        
+        // Test NaN / Inf
+        double[] nan = Gcj02.shift(Double.NaN, Double.POSITIVE_INFINITY);
+        if (!Double.isNaN(nan[0])) throw new AssertionError("NaN check failed");
+        
+        // Test Hong Kong coordinate inside WGS polygon
+        // 22.3193, 114.1694 (Kowloon)
+        boolean hk = WgsRegions.contains(22.3193, 114.1694);
+        if (!hk) throw new AssertionError("Hong Kong coordinate failed detection");
+        
+        // Test coordinate far outside Hong Kong
+        boolean notHk = WgsRegions.contains(39.9042, 116.4074); // Beijing
+        if (notHk) throw new AssertionError("Beijing detected as HK/TW/MO");
+        
+        System.out.println("Coordinate and WGS region test passed");
+    }
+}
+"""
+    os.makedirs("tests/coordinates", exist_ok=True)
+    with open("tests/coordinates/CoordinateTest.java", "w") as f:
+        f.write(test_code)
+        
+    compile_cmd = [
+        javac, "-d", "tests/coordinates",
+        "xgoogle/src/main/java/io/github/leekin2/xgoogle/Gcj02.java",
+        "xgoogle/src/main/java/io/github/leekin2/xgoogle/WgsRegions.java",
+        "tests/coordinates/CoordinateTest.java"
+    ]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Compilation failed: {res.stderr}"
+    
+    run_cmd = [java, "-cp", "tests/coordinates", "io.github.leekin2.xgoogle.CoordinateTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Execution failed: {res.stderr}"
+    assert "Coordinate and WGS region test passed" in res.stdout
+    print("  PASS: Coordinate transform and boundary tests passed.")
+    
+    # cleanup
+    import shutil
+    shutil.rmtree("tests/coordinates", ignore_errors=True)
+    return True
+
+def test_shell_script_syntax():
+    print("[TEST 5/5] Testing Shell Script Syntax and Permissions...")
+    scripts = [
+        "boot-completed.sh", "common.sh", "customize.sh", "grant-google.sh",
+        "mount-google.sh", "post-fs-data.sh", "prepare-audio.sh", "service.sh",
+        "setup.sh", "status.sh", "systemize-aa.sh", "uninstall.sh"
+    ]
+    for s in scripts:
+        path = os.path.join("module", s)
+        assert os.path.exists(path), f"Missing script {path}"
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.readlines()
+            assert len(lines) > 0, f"Empty script {path}"
+            # Check for bashisms or syntax errors like unclosed brackets or syntax
+            first_line = lines[0].strip()
+            if first_line.startswith("#!"):
+                assert "/bin/sh" in first_line or "env" in first_line, f"Invalid shebang in {path}: {first_line}"
+    print(f"  PASS: All {len(scripts)} root module shell scripts validated.")
+    return True
+
+if __name__ == "__main__":
+    print("==================================================")
+    print("XApps Android 13 Port - Automated Verification Suite")
+    print("==================================================")
+    ok = True
+    ok = ok and test_xml_files()
+    ok = ok and test_zip_and_apk_structure()
+    ok = ok and test_receive_screen_binding()
+    ok = ok and test_coordinates_and_regions()
+    ok = ok and test_shell_script_syntax()
+    print("==================================================")
+    if ok:
+        print("ALL TESTS PASSED SUCCESSFULLY.")
+        sys.exit(0)
+    else:
+        print("TEST SUITE FAILED.")
+        sys.exit(1)

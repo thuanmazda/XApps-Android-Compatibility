@@ -40,6 +40,10 @@ final class PasskeyHooks {
     }
 
     static void hookSystem(HookInstaller hooks, ClassLoader loader) {
+        if (android.os.Build.VERSION.SDK_INT < 34) {
+            hooks.info("PASSKEY: system credentials service requires Android 14+ (skipped on Android 13)");
+            return;
+        }
         try {
             Field hybrid = Class.forName("com.android.server.credentials.RequestSession", false, loader).getDeclaredField("mHybridService");
             Class<?> session = hybrid.getDeclaringClass();

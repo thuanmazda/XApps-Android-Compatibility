@@ -4,8 +4,8 @@
 PACKAGE=com.google.android.googlequicksearchbox
 APP_DIR=$MODPATH/system/priv-app/GoogleQuickSearchBox
 
-if [ "$API" -lt 35 ]; then
-    abort "! Android 15 or newer is required (this device: API $API)"
+if [ "$API" -lt 33 ]; then
+    abort "! Android 13 or newer is required (this device: API $API)"
 fi
 
 . "$MODPATH/common.sh"

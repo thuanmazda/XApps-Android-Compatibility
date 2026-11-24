@@ -35,10 +35,14 @@ internal object PowerKeyAssistantHooks {
     }
 
     fun hookSystem(classLoader: ClassLoader) {
-        val rule = XposedHelpers.findClassIfExists("com.android.server.policy.MiuiSingleKeyRule", classLoader) ?: return
+        val rule = XposedHelpers.findClassIfExists("com.android.server.policy.MiuiSingleKeyRule", classLoader)
+            ?: XposedHelpers.findClassIfExists("com.android.server.policy.MiuiPhoneWindowManager", classLoader)
+            ?: return
         val powerRule = XposedHelpers.findClassIfExists(
-            "com.android.server.input.shortcut.singlekeyrule.PowerKeyRule", classLoader) ?: return
-        val key = "system:power-key-assistant:${powerRule.name}"
+            "com.android.server.input.shortcut.singlekeyrule.PowerKeyRule", classLoader)
+            ?: XposedHelpers.findClassIfExists("com.android.server.policy.singlekeyrule.PowerKeyRule", classLoader)
+            ?: XposedHelpers.findClassIfExists("com.android.server.policy.MiuiSingleKeyRule\$PowerKeyRule", classLoader)
+        val key = "system:power-key-assistant:${powerRule?.name ?: rule.name}"
         if (!installedHooks.add(key)) return
         runCatching {
             XposedBridge.atomic {
@@ -56,11 +60,13 @@ internal object PowerKeyAssistantHooks {
                 }
                 // The power menu timing is set from the function when the rule starts; follow the
                 // default assistant from then on.
-                XposedBridge.hookAllMethods(powerRule, "init", object : XC_MethodHook() {
-                    override fun afterHookedMethod(param: MethodHookParam) {
-                        watchAssistant(param.thisObject ?: return)
-                    }
-                })
+                if (powerRule != null) {
+                    XposedBridge.hookAllMethods(powerRule, "init", object : XC_MethodHook() {
+                        override fun afterHookedMethod(param: MethodHookParam) {
+                            watchAssistant(param.thisObject ?: return)
+                        }
+                    })
+                }
             }
             log("Power-key long press goes to Google only while Google is the default assistant")
         }.onFailure {
