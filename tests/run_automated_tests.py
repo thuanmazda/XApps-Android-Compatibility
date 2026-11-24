@@ -238,6 +238,32 @@ def test_xgoogle_features():
         shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
     return True
 
+def test_xsecurity_features():
+    print("[TEST 9/9] Running Phase 4 XSecurity Feature Validation Suite...")
+    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
+    javac = os.path.join(java_home, "bin", "javac.exe")
+    java = os.path.join(java_home, "bin", "java.exe")
+    
+    test_dir = os.path.join("tests", "xsecurity")
+    compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XSecurityFeatureTest.java")]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Compilation failed: {res.stderr}"
+    
+    run_cmd = [java, "-cp", test_dir, "io.github.leekin2.xsecurity.test.XSecurityFeatureTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Execution failed: {res.stderr}"
+    assert "ALL XSECURITY FEATURE TESTS PASSED" in res.stdout, "XSecurity feature validation failed output"
+    print("  PASS: All Phase 4 XSecurity features (SecurityCenter, Battery, IMS, FindDevice, Toolbox) verified.")
+    
+    # cleanup class files
+    for f in os.listdir(test_dir):
+        if f.endswith(".class"):
+            os.remove(os.path.join(test_dir, f))
+    if os.path.exists(os.path.join(test_dir, "io")):
+        import shutil
+        shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
+    return True
+
 if __name__ == "__main__":
     print("==================================================")
     print("XApps Android 13 Port - Automated Verification Suite")
@@ -251,6 +277,7 @@ if __name__ == "__main__":
     ok = ok and test_android13_guards()
     ok = ok and test_hook_validation()
     ok = ok and test_xgoogle_features()
+    ok = ok and test_xsecurity_features()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")
