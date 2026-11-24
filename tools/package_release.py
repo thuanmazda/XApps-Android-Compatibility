@@ -17,15 +17,16 @@ def package_release():
     debug_src_apk = os.path.join("app", "build", "outputs", "apk", "mi10sAndroid13", "debug", "app-mi10sAndroid13-debug.apk")
     
     assert os.path.exists(release_src_apk), f"Release source APK missing: {release_src_apk}"
-    assert os.path.exists(debug_src_apk), f"Debug source APK missing: {debug_src_apk}"
     
     dest_release_apk = "XApps-1.0.6-thyme-a13.apk"
     dest_debug_apk = "XApps-1.0.6-thyme-a13-debug.apk"
     
     shutil.copy2(release_src_apk, dest_release_apk)
-    shutil.copy2(debug_src_apk, dest_debug_apk)
+    if os.path.exists(debug_src_apk):
+        shutil.copy2(debug_src_apk, dest_debug_apk)
     print(f"  Release APK: {dest_release_apk} ({os.path.getsize(dest_release_apk):,} bytes)")
-    print(f"  Debug APK:   {dest_debug_apk} ({os.path.getsize(dest_debug_apk):,} bytes)")
+    if os.path.exists(dest_debug_apk):
+        print(f"  Debug APK:   {dest_debug_apk} ({os.path.getsize(dest_debug_apk):,} bytes)")
     
     dest_zip = "XApps-1.0.6-thyme-a13.zip"
     module_dir = "module"
