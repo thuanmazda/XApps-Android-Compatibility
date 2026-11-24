@@ -301,6 +301,14 @@ def test_regression_and_crash_audit():
     print("  PASS: Phase 7 Static, Crash, and HyperOS Regression Audit verified.")
     return True
 
+def test_phase9_root_audit():
+    print("[TEST 12/12] Running Phase 9 Root Module Integrity & Security Audit...")
+    res = subprocess.run([sys.executable, "tests/test_phase9_root_audit.py"], capture_output=True, text=True)
+    assert res.returncode == 0, f"Phase 9 audit failed: {res.stderr}"
+    assert "PHASE 9 AUDIT TESTS PASSED SUCCESSFULLY" in res.stdout
+    print("  PASS: Phase 9 Root Module Integrity & Security Audit verified.")
+    return True
+
 if __name__ == "__main__":
     print("==================================================")
     print("XApps Android 13 Port - Automated Verification Suite")
@@ -317,6 +325,7 @@ if __name__ == "__main__":
     ok = ok and test_xsecurity_features()
     ok = ok and test_xnotify_features()
     ok = ok and test_regression_and_crash_audit()
+    ok = ok and test_phase9_root_audit()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")

@@ -79,11 +79,22 @@ fi
 # status.sh rebuilds module.prop from this copy.
 grep -v '^description=' "$MODPATH/module.prop" > "$MODPATH/module.prop.base"
 
+# HyperOS minimization: omit obsolete DSP hotword APKs and ColorOS audio overlays
+if [ -n "$(getprop ro.mi.os.version.name)" ]; then
+    ui_print "- Xiaomi HyperOS detected: omitting obsolete DSP hotword APKs and ColorOS audio overlays"
+    rm -rf "$MODPATH/system/product/priv-app/HotwordEnrollmentXGoogle"
+    rm -rf "$MODPATH/system/product/priv-app/HotwordEnrollmentYGoogle"
+    rm -rf "$MODPATH/system/product/framework/com.android.hotwordenrollment.common.util.jar"
+    rm -rf "$MODPATH/system/product/etc/permissions/privapp-permissions-xgoogle-hotword.xml"
+    rm -rf "$MODPATH/system/product/etc/sysconfig/xgoogle-hotword-library.xml"
+else
+    /system/bin/sh "$MODPATH/prepare-audio.sh"
+fi
+
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 for script in boot-completed.sh service.sh setup.sh uninstall.sh prepare-audio.sh status.sh systemize-aa.sh grant-google.sh; do
-    set_perm "$MODPATH/$script" 0 0 0755
+    [ -f "$MODPATH/$script" ] && set_perm "$MODPATH/$script" 0 0 0755
 done
-/system/bin/sh "$MODPATH/prepare-audio.sh"
 
 # Magic-Mount-RS does not mount /product on some versions; XGoogle's system parts live there.
 meta=$(readlink -f /data/adb/metamodule 2>/dev/null)
