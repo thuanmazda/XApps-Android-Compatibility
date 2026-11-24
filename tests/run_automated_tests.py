@@ -310,11 +310,19 @@ def test_phase9_root_audit():
     return True
 
 def test_phase10_multi_rom():
-    print("[TEST 13/13] Running Phase 10 Multi-ROM Compatibility Architecture Tests...")
+    print("[TEST 13/14] Running Phase 10 Multi-ROM Compatibility Architecture Tests...")
     res = subprocess.run([sys.executable, "tests/test_phase10_multi_rom.py"], capture_output=True, text=True)
     assert res.returncode == 0, f"Phase 10 test failed: {res.stderr}"
     assert "PHASE 10 MULTI-ROM ARCHITECTURE TESTS PASSED" in res.stdout
     print("  PASS: Phase 10 Multi-ROM Compatibility Architecture verified.")
+    return True
+
+def test_phase11_cross_version():
+    print("[TEST 14/14] Running Phase 11 Cross-Version Compatibility Testing...")
+    res = subprocess.run([sys.executable, "tests/test_phase11_cross_version.py"], capture_output=True, text=True)
+    assert res.returncode == 0, f"Phase 11 test failed: {res.stderr}"
+    assert "PHASE 11 CROSS-VERSION COMPATIBILITY TESTS PASSED" in res.stdout
+    print("  PASS: Phase 11 Cross-Version Compatibility Testing verified.")
     return True
 
 if __name__ == "__main__":
@@ -335,6 +343,7 @@ if __name__ == "__main__":
     ok = ok and test_regression_and_crash_audit()
     ok = ok and test_phase9_root_audit()
     ok = ok and test_phase10_multi_rom()
+    ok = ok and test_phase11_cross_version()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")
