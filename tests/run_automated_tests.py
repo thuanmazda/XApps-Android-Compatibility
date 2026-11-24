@@ -170,7 +170,7 @@ def test_shell_script_syntax():
     return True
 
 def test_android13_guards():
-    print("[TEST 6/6] Validating Android 13 SDK gates and runtime guards...")
+    print("[TEST 6/7] Validating Android 13 SDK gates and runtime guards...")
     # Check library.gradle
     with open("library.gradle", "r", encoding="utf-8") as f:
         lib_content = f.read()
@@ -182,8 +182,34 @@ def test_android13_guards():
     # Check PasskeyHooks.java
     with open("xgoogle/src/main/java/io/github/leekin2/xgoogle/PasskeyHooks.java", "r", encoding="utf-8") as f:
         passkey_content = f.read()
-        assert "android.os.Build.VERSION.SDK_INT < 34" in passkey_content, "PasskeyHooks missing Android 14 SDK guard"
+        assert "supportsCredentialManager" in passkey_content or "android.os.Build.VERSION.SDK_INT < 34" in passkey_content, "PasskeyHooks missing Android 14 SDK guard"
     print("  PASS: Android 13 SDK gates and Passkey runtime guards verified.")
+    return True
+
+def test_hook_validation():
+    print("[TEST 7/7] Running Phase 2 Hook Compatibility & Validation Suite...")
+    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
+    javac = os.path.join(java_home, "bin", "javac.exe")
+    java = os.path.join(java_home, "bin", "java.exe")
+    
+    test_dir = os.path.join("tests", "hook-validation")
+    compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "HookValidationTest.java")]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Compilation failed: {res.stderr}"
+    
+    run_cmd = [java, "-cp", test_dir, "io.github.leekin2.xapps.test.HookValidationTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"Execution failed: {res.stderr}"
+    assert "ALL HOOK VALIDATION TESTS PASSED" in res.stdout, "Hook validation failed output"
+    print("  PASS: All Phase 2 framework method signatures, failure isolation, and capability tests passed.")
+    
+    # cleanup class files
+    for f in os.listdir(test_dir):
+        if f.endswith(".class"):
+            os.remove(os.path.join(test_dir, f))
+    if os.path.exists(os.path.join(test_dir, "io")):
+        import shutil
+        shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
     return True
 
 if __name__ == "__main__":
@@ -197,6 +223,7 @@ if __name__ == "__main__":
     ok = ok and test_coordinates_and_regions()
     ok = ok and test_shell_script_syntax()
     ok = ok and test_android13_guards()
+    ok = ok and test_hook_validation()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")

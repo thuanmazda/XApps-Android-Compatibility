@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.view.View;
 import android.widget.CompoundButton;
+import io.github.leekin2.xapps.common.compat.AndroidVersionCompat;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -40,7 +41,7 @@ final class PasskeyHooks {
     }
 
     static void hookSystem(HookInstaller hooks, ClassLoader loader) {
-        if (android.os.Build.VERSION.SDK_INT < 34) {
+        if (!AndroidVersionCompat.supportsCredentialManager()) {
             hooks.info("PASSKEY: system credentials service requires Android 14+ (skipped on Android 13)");
             return;
         }
@@ -127,7 +128,7 @@ final class PasskeyHooks {
     }
 
     private static void hookSettings(HookInstaller hooks, ClassLoader loader, String apkPath) throws Exception {
-        if (android.os.Build.VERSION.SDK_INT < 34) {
+        if (!AndroidVersionCompat.supportsCredentialManager()) {
             hooks.info("PASSKEY: Settings credential picker requires Android 14+ (skipped on Android 13)");
             return;
         }

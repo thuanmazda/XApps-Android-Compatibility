@@ -5,6 +5,8 @@ import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.view.SurfaceControl;
 
+import io.github.leekin2.xapps.common.compat.AndroidVersionCompat;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -42,8 +44,8 @@ final class FlagSecureHooks {
     void install() {
         try { deoptimize(); } catch (Throwable t) { hooks.error("flag secure: deoptimize skipped", t); }
         step("WindowState.isSecureLocked", this::hookWindowState);
-        if (Build.VERSION.SDK_INT >= 35) step("screen recording detection", this::hookRecordingDetection);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (AndroidVersionCompat.supportsScreenRecordingCallback()) step("screen recording detection", this::hookRecordingDetection);
+        if (AndroidVersionCompat.supportsScreenCaptureObserver()) {
             step("screenshot detection", this::hookScreenshotDetection);
             step("HyperOS notAllowCaptureDisplay", this::hookHyperOS);
         }
@@ -152,10 +154,10 @@ final class FlagSecureHooks {
     }
 
     private void hookDisplayControl() throws Throwable {
-        Class<?> dc = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        Class<?> dc = AndroidVersionCompat.supportsDisplayControl()
                 ? cl.loadClass("com.android.server.display.DisplayControl")
                 : SurfaceControl.class;
-        String name = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        String name = AndroidVersionCompat.isAtLeastVanillaIceCream()
                 ? "createVirtualDisplay" : "createDisplay";
         Method m = dc.getDeclaredMethod(name, String.class, boolean.class);
         hooks.install(m, chain -> {

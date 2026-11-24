@@ -4,6 +4,7 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import io.github.leekin2.xapps.common.compat.XiaomiFrameworkCompat
 import io.github.leekin2.xgoogle.migration.compat.ModernHookBridge as XposedBridge
 import io.github.leekin2.xgoogle.migration.compat.ModernMethodHook as XC_MethodHook
 import io.github.leekin2.xgoogle.migration.compat.ModernReflect as XposedHelpers
@@ -35,7 +36,8 @@ internal object PowerKeyAssistantHooks {
     }
 
     fun hookSystem(classLoader: ClassLoader) {
-        val rule = XposedHelpers.findClassIfExists("com.android.server.policy.MiuiSingleKeyRule", classLoader)
+        val rule = XiaomiFrameworkCompat.resolvePowerKeyRuleClass(classLoader)
+            ?: XposedHelpers.findClassIfExists("com.android.server.policy.MiuiSingleKeyRule", classLoader)
             ?: XposedHelpers.findClassIfExists("com.android.server.policy.MiuiPhoneWindowManager", classLoader)
             ?: return
         val powerRule = XposedHelpers.findClassIfExists(
