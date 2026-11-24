@@ -31,8 +31,8 @@ Download or transfer the verified artifacts to your device:
 
 | File Name | File Size | SHA-256 Checksum | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`XApps-1.0.6-thyme-a13.zip`** | 11,410,636 B | `A9BD56D027CA30CFBC318FE251E868CAF49520AD9326FCB676EE3A162D1EFA09` | Unified flashable root module |
-| **`XApps-1.0.6-thyme-a13.apk`** | 9,153,092 B | `F7DD7C0EF78B10AED0D7C479EB3880670A2922664BB10FC1B5F0C8D07964FB66` | Standalone release APK (R8-minified) |
+| **`XApps-1.0.6-thyme-a13.zip`** | 11,412,895 B | `D5A05FA753BB4367A498072A256B0086CB73AB4DF2B0C338C37F7AFC7F21ACAA` | Unified flashable root module (Multi-ROM) |
+| **`XApps-1.0.6-thyme-a13.apk`** | 9,153,092 B | `D7B9C1679AAF0D5A4DACF1B8F9B353F129CAE1AA9F93AA7D15FA218AB1E57150` | Standalone release APK (R8-minified) |
 | **`XApps-1.0.6-thyme-a13-debug.apk`** | 76,382,924 B | `BDFF61739BC467F70FDE5521BD21D798434155B3592692408EC3614D696C2277` | Diagnostic debug APK with symbols |
 
 Verification:

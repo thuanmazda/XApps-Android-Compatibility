@@ -4,3 +4,19 @@ build/
 local.properties
 /*.apk
 /*.zip
+release_out/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Signing keys and secrets
+*.jks
+*.keystore
+*.key
+*.pem
+*.p12
+*.pk8
+secrets.properties
+
