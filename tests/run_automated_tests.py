@@ -1,8 +1,32 @@
 import os
+import shutil
 import sys
 import subprocess
 import zipfile
 import xml.etree.ElementTree as ET
+
+
+def resolve_java_tools():
+    exe = ".exe" if os.name == "nt" else ""
+    candidates = []
+    env_java_home = os.environ.get("JAVA_HOME")
+    if env_java_home:
+        candidates.append(env_java_home)
+    if os.name == "nt":
+        candidates.append(r"C:\Program Files\Android\Android Studio\jbr")
+
+    for home in candidates:
+        javac_path = os.path.join(home, "bin", f"javac{exe}")
+        java_path = os.path.join(home, "bin", f"java{exe}")
+        if os.path.isfile(javac_path) and os.path.isfile(java_path):
+            return javac_path, java_path
+
+    javac_path = shutil.which("javac")
+    java_path = shutil.which("java")
+    if javac_path and java_path:
+        return javac_path, java_path
+
+    raise RuntimeError("Could not locate javac/java via JAVA_HOME, PATH, or Android Studio JBR")
 
 def test_xml_files():
     print("[TEST 1/5] Validating XML permissions and sysconfig files...")
@@ -29,11 +53,32 @@ def test_xml_files():
     print(f"  PASS: Successfully parsed and validated {count} system XML config files.")
     return True
 
-def test_zip_and_apk_structure():
+def test_zip_and_apk_structure(skip_packaged=False):
     print("[TEST 2/5] Validating release ZIP package and APK integrity...")
-    zip_path = "XApps-1.0.6-thyme-a13.zip"
-    apk_path = "XApps-1.0.6-thyme-a13.apk"
+    zip_path = "XApps-1.0.6.1-thyme-a13.zip"
+    apk_path = "XApps-1.0.6.1-thyme-a13.apk"
+    asset_zip_path = os.path.join("xgoogle", "src", "main", "assets", "xapps-module.zip")
     
+    assert os.path.exists(asset_zip_path), f"Missing {asset_zip_path}"
+
+    # Always test bundled companion asset ZIP sync (tracked in repo)
+    with zipfile.ZipFile(asset_zip_path, 'r') as z:
+        assert z.testzip() is None, "Corrupted bundled xapps-module.zip"
+        asset_prop = z.read("module.prop").decode("utf-8")
+        assert "id=xapps" in asset_prop and "version=1.0.6.1" in asset_prop and "versionCode=147" in asset_prop, \
+            f"Bundled xapps-module.zip module.prop mismatch: {asset_prop}"
+        assert z.read("boot-completed.sh") == open(os.path.join("module", "boot-completed.sh"), "rb").read(), \
+            "Bundled xapps-module.zip boot-completed.sh is out of sync with module/"
+        assert z.read("status.sh") == open(os.path.join("module", "status.sh"), "rb").read(), \
+            "Bundled xapps-module.zip status.sh is out of sync with module/"
+        assert z.read("customize.sh") == open(os.path.join("module", "customize.sh"), "rb").read(), \
+            "Bundled xapps-module.zip customize.sh is out of sync with module/"
+        print("  PASS: Bundled xgoogle/src/main/assets/xapps-module.zip synced with module/.")
+
+    if skip_packaged:
+        print("  INFO: Skipping packaged root APK/ZIP checks (--skip-packaged / pre-build CI mode).")
+        return True
+
     assert os.path.exists(zip_path), f"Missing {zip_path}"
     assert os.path.exists(apk_path), f"Missing {apk_path}"
     
@@ -43,16 +88,19 @@ def test_zip_and_apk_structure():
         assert bad_file is None, f"Corrupted file in ZIP: {bad_file}"
         namelist = z.namelist()
         required_entries = [
-            "customize.sh", "boot-completed.sh", "common.sh", "service.sh", "module.prop",
-            "xapps.apk", "META-INF/com/google/android/update-binary"
+            "customize.sh", "boot-completed.sh", "common.sh", "service.sh", "status.sh",
+            "uninstall.sh", "module.prop", "xapps.apk", "META-INF/com/google/android/update-binary"
         ]
         for req in required_entries:
             assert req in namelist, f"Missing required file {req} in root module ZIP"
             
-        # Verify customize.sh API gate
+        # Verify customize.sh API gate and module.prop version sync
         cust_content = z.read("customize.sh").decode("utf-8")
         assert 'if [ "$API" -lt 33 ]; then' in cust_content, "customize.sh does not have API 33 gate!"
-        print("  PASS: Root module ZIP structure and API 33 gate verified.")
+        prop_content = z.read("module.prop").decode("utf-8")
+        assert "id=xapps" in prop_content and "version=1.0.6.1" in prop_content and "versionCode=147" in prop_content, \
+            f"Root module ZIP module.prop mismatch: {prop_content}"
+        print("  PASS: Root module ZIP structure, version 1.0.6.1 (147), and API 33 gate verified.")
         
     # Test APK
     with zipfile.ZipFile(apk_path, 'r') as z:
@@ -62,14 +110,13 @@ def test_zip_and_apk_structure():
         assert "AndroidManifest.xml" in namelist, "Missing AndroidManifest.xml in APK"
         assert "classes.dex" in namelist, "Missing classes.dex in APK"
         assert "lib/arm64-v8a/libdexkit.so" in namelist, "Missing libdexkit.so in arm64-v8a in APK"
-        print("  PASS: Release APK ZIP, classes.dex, and arm64-v8a native libraries verified.")
+        assert "assets/xapps-module.zip" in namelist, "Missing assets/xapps-module.zip in APK"
+        print("  PASS: Release APK ZIP, classes.dex, bundled companion asset, and arm64-v8a native libraries verified.")
     return True
 
 def test_receive_screen_binding():
     print("[TEST 3/5] Running ReceiveScreenBindingTest...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     compile_cmd = [
         javac, "-d", "tests/receive-screen",
@@ -96,9 +143,7 @@ def test_receive_screen_binding():
 
 def test_coordinates_and_regions():
     print("[TEST 4/5] Testing Coordinate Transforms (Gcj02 & WgsRegions)...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     test_code = """package io.github.leekin2.xgoogle;
 public class CoordinateTest {
@@ -191,9 +236,7 @@ def test_android13_guards():
 
 def test_hook_validation():
     print("[TEST 7/7] Running Phase 2 Hook Compatibility & Validation Suite...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     test_dir = os.path.join("tests", "hook-validation")
     compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "HookValidationTest.java")]
@@ -217,12 +260,15 @@ def test_hook_validation():
 
 def test_xgoogle_features():
     print("[TEST 8/8] Running Phase 3 XGoogle Feature Validation Suite...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     test_dir = os.path.join("tests", "xgoogle")
-    compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XGoogleFeatureTest.java")]
+    compile_cmd = [
+        javac, "-d", test_dir,
+        "xgoogle/src/main/java/io/github/leekin2/xgoogle/WalletPowerPolicy.java",
+        os.path.join(test_dir, "XGoogleFeatureTest.java"),
+        os.path.join(test_dir, "WalletPowerHotfixTest.java"),
+    ]
     res = subprocess.run(compile_cmd, capture_output=True, text=True)
     assert res.returncode == 0, f"Compilation failed: {res.stderr}"
     
@@ -231,6 +277,12 @@ def test_xgoogle_features():
     assert res.returncode == 0, f"Execution failed: {res.stderr}"
     assert "ALL XGOOGLE FEATURE TESTS PASSED" in res.stdout, "XGoogle feature validation failed output"
     print("  PASS: All Phase 3 XGoogle features (Assistant, Lens, Hotword, Wallet, Auto, GMS) verified.")
+
+    run_hotfix_cmd = [java, "-cp", test_dir, "io.github.leekin2.xgoogle.test.WalletPowerHotfixTest"]
+    res_hotfix = subprocess.run(run_hotfix_cmd, capture_output=True, text=True)
+    assert res_hotfix.returncode == 0, f"WalletPowerHotfixTest execution failed: {res_hotfix.stderr}\n{res_hotfix.stdout}"
+    assert "ALL WALLET POWER HOTFIX REGRESSION TESTS PASSED (9/9 cases)." in res_hotfix.stdout, "WalletPowerHotfixTest failed output"
+    print("  PASS: Phase 16 Wallet Power Hotfix regression suite (9/9 cases) verified.")
     
     # cleanup class files
     for f in os.listdir(test_dir):
@@ -243,9 +295,7 @@ def test_xgoogle_features():
 
 def test_xsecurity_features():
     print("[TEST 9/10] Running Phase 4 XSecurity Feature Validation Suite...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     test_dir = os.path.join("tests", "xsecurity")
     compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XSecurityFeatureTest.java")]
@@ -269,9 +319,7 @@ def test_xsecurity_features():
 
 def test_xnotify_features():
     print("[TEST 10/10] Running Phase 5 XNotify Feature Validation Suite...")
-    java_home = "C:\\Program Files\\Android\\Android Studio\\jbr"
-    javac = os.path.join(java_home, "bin", "javac.exe")
-    java = os.path.join(java_home, "bin", "java.exe")
+    javac, java = resolve_java_tools()
     
     test_dir = os.path.join("tests", "xnotify")
     compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XNotifyFeatureTest.java")]
@@ -326,12 +374,13 @@ def test_phase11_cross_version():
     return True
 
 if __name__ == "__main__":
+    skip_packaged = "--skip-packaged" in sys.argv or os.environ.get("CI_SKIP_PACKAGED") == "1"
     print("==================================================")
     print("XApps Android 13 Port - Automated Verification Suite")
     print("==================================================")
     ok = True
     ok = ok and test_xml_files()
-    ok = ok and test_zip_and_apk_structure()
+    ok = ok and test_zip_and_apk_structure(skip_packaged=skip_packaged)
     ok = ok and test_receive_screen_binding()
     ok = ok and test_coordinates_and_regions()
     ok = ok and test_shell_script_syntax()

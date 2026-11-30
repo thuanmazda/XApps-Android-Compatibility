@@ -26,7 +26,7 @@ Every supported combination has been evaluated across compile compatibility, DEX
 | **10** | HyperOS 3.0 | Android 16 (Baklava preview) | 36 | `BUILD_ONLY` | Experimental Developer Builds |
 
 ### Certification Status Definitions:
-- **`VERIFIED`:** Physically tested and verified on hardware baseline (Mi 10S `thyme` running HyperOS 1.0 `V816.0.4.0.TGACNXM`). All 32 core hooks, UI flows, and root packaging certified.
+- **`VERIFIED`:** Physically tested and verified on hardware baseline (Mi 10S `thyme` running HyperOS 1.0 China `V816.0.4.0.TGACNXM`, Android 13 / API 33, APatch `115404` + Zygisk Next + LSPosed `v2.2.1` API 102). Includes live Phase 17 verification of the `v1.0.6-thyme-a13.1` (`1.0.6.1`) XGoogle Wallet double-press power hotfix (single press, lock-screen & screen-off double press, slow-press rejection, disabled fallback, lock-screen auth preservation, reboot & LSPosed reload). Physical biometric/NFC POS tap, unlocked double-press, and live UI toggle round-trip remain on the user manual checklist in [`docs/PHASE_17_QA_REPORT.md`](PHASE_17_QA_REPORT.md).
 - **`PARTIAL`:** Static tests, byte-code analysis, and automated reflection audits pass 100%. Hooks have deterministic fallbacks for APIs absent on that version.
 - **`BUILD_ONLY`:** Fully compiles and passes DEX verification against SDK 36 preview; awaiting physical hardware availability for runtime verification.
 
@@ -42,7 +42,7 @@ Every supported combination has been evaluated across compile compatibility, DEX
 | **Voice Match / Hey Google** | XGoogle | Supported | Supported | Supported | Supported | Supported | On-tap Assistant launch |
 | **Google Photos Unlimited** | XGoogle | Supported | Supported | Supported | Supported | Supported | Stock Google Photos |
 | **Maps Timeline Fix** | XGoogle | Supported | Supported | Supported | Supported | Supported | Stock Location Reporting |
-| **Google Wallet Double-Press** | XGoogle | Supported | Supported | Supported | Supported | Supported | Stock Key Handler |
+| **Google Wallet Double-Press** | XGoogle | Fallback | `ShortCutActionsUtils` (untested live) | **VERIFIED** (`1.0.6.1` HyperOS 1.0 route) | `launchDefaultWallet` + API 35 gesture | `launchDefaultWallet` + API 35 gesture | Stock HyperOS key handler preserved; `PowerKeyWalletOption` Settings picker UI is HyperOS 2+ only (toggle directly in XApps) |
 | **SecurityCenter Optimization** | XSecurity | Supported | Supported | Supported | Supported | Supported | Stock SecurityCenter dialogs |
 | **Game Turbo Unlocks** | XSecurity | Supported | Supported | Supported | Supported | Supported | Stock Game Booster |
 | **Authentic Battery Health** | XSecurity | Supported | Supported | Supported | Supported | Supported | Stock Battery Settings |
@@ -74,7 +74,7 @@ Every supported combination has been evaluated across compile compatibility, DEX
 | **KernelSU** | v0.7.0+ | Yes (`customize.sh`) | Yes | Vol Down during boot |
 | **KernelSU-Next** | v1.0.0+ | Yes (`customize.sh`) | Yes | Vol Down during boot |
 | **SukiSU** | Latest | Yes (`customize.sh`) | Yes | Vol Down during boot |
-| **APatch** | v10763+ | Yes (`customize.sh`) | Yes | Vol Down during boot |
+| **APatch** | v10763+ (tested live on `115404` / `FolkPatch`) | Yes (`customize.sh`; `su -v`-first `apd` & BusyBox detection in `1.0.6.1`) | Yes | Vol Down during boot |
 | **Magisk** | v25.0 - v28.0+ | Yes (`customize.sh`) | Yes | Safe Mode / Core Only |
 
 ---

@@ -149,6 +149,7 @@
     <string name="support_summary">Xgoogle for HyperOS community group (Telegram)</string>
     <string name="err_support">Open t.me/Xgooogle in Telegram or a browser.</string>
     <string name="err_lsposed">Could not open the LSPosed manager.</string>
+    <string name="err_lsposed_parasitic">Standalone LSPosed Manager is not installed (parasitic LSPosed mode). Open LSPosed from its system notification or dial *#*#5776733#*#*.</string>
     <string name="restore_backup">Restore from Google backup</string>
     <string name="restore_backup_summary">Opens Google\'s restore screen for the apps, call history, SMS and settings in your backup</string>
     <string name="restore_install_title">Android Switch needed</string>

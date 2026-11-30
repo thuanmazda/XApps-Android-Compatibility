@@ -16,10 +16,24 @@ if pm path com.android.hotwordenrollment.xgoogle 2>/dev/null | grep -q '^package
    printf '%s\n' "$library" | grep -q 'com.android.hotwordenrollment.common.util'; then
     enrollment='✅Enrollment components loaded'
 fi
-# BusyBox ships in a different place per root manager (KernelSU, Magisk, APatch).
-for BB in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
-    [ -x "$BB" ] && break
-done
+# BusyBox ships in a different place per root manager (APatch, KernelSU, Magisk).
+BB=""
+su_ver=$(su -v 2>/dev/null || true)
+case "$su_ver" in
+    *APatch*|*FolkPatch*) [ -x /data/adb/ap/bin/busybox ] && BB=/data/adb/ap/bin/busybox ;;
+    *KernelSU*|*KSU*|*SukiSU*) [ -x /data/adb/ksu/bin/busybox ] && BB=/data/adb/ksu/bin/busybox ;;
+    *MAGISK*|*Magisk*) [ -x /data/adb/magisk/busybox ] && BB=/data/adb/magisk/busybox ;;
+esac
+if [ -z "$BB" ]; then
+    if [ "$APATCH" = true ] && [ -x /data/adb/ap/bin/busybox ]; then
+        BB=/data/adb/ap/bin/busybox
+    else
+        for candidate in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
+            if [ -x "$candidate" ]; then BB="$candidate"; break; fi
+        done
+    fi
+fi
+[ -z "$BB" ] && BB=$(command -v busybox 2>/dev/null || true)
 state=$(dumpsys -t 10 voiceinteraction 2>/dev/null | "$BB" awk -f "$MODDIR/hotword-status.awk")
 # The awk check sees a live, initialized detector session, not confirmed listening.
 case "$state" in

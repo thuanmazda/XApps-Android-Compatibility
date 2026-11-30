@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.6.1-thyme-a13 — XApps Hotfix: XGoogle Wallet — by @thuanmazda
+
+**Release Tag:** `v1.0.6-thyme-a13.1` (`versionName=1.0.6.1`, `versionCode=147`)  
+**Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China (`V816.0.4.0.TGACNXM`), Android 13 (API 33), `arm64-v8a`, APatch + Zygisk Next + LSPosed 2.x (API 102)
+
+### Hotfix Summary (Phases 14–19)
+- **Fixed Google Wallet double-press power-button detection on HyperOS 1.0 / Android 13:**
+  - Hooked `MiuiKeyShortcutManager#needDelayPowerKey()` so HyperOS 1.0 recognizes `double_click_power_key=launch_QAW_wallet` alongside stock `mi_pay` / `au_pay` / `google_pay` without breaking single-press sleep/wake.
+  - Hooked the 5-argument `ShortCutActionsUtils#triggerFunction(String, String, Bundle, boolean, String)` dispatcher to route `launch_QAW_wallet` directly to Google Wallet's `PresentationModeActivity` (`com.google.android.apps.wallet.main.QUICKDRAW`) with thread-safe duplicate-launch debouncing (`WalletPowerPolicy.LaunchDebounce`, 650ms window) and display wake when `!isInteractive`.
+  - Added a guarded `BaseMiuiPhoneWindowManager#interceptPowerKey(KeyEvent, boolean)` screen-off hook (`!isScreenOn` only; fast-path return when screen is on) and `ActivityRecord#canTurnScreenOn()` alongside `canShowWhenLocked()` for reliable screen-off and lock-screen QuickDraw activation.
+  - Preserved upstream HyperOS 2–4 (`ShortCutActionsUtils#launchDefaultWallet()`) and Android 15+ (`CentralSurfacesCommandQueueCallbacks#onWalletLaunchGestureDetected()`) routes for forward compatibility.
+- **Improved hook, lifecycle, and configuration reliability:**
+  - Guarded SystemUI `onWalletLaunchGestureDetected()` on Android 15+ (`API 35+`) and used `findClassIfExists` in `PowerKeyWalletOption` to avoid spurious HyperOS 1.0 log errors (`PowerKeyWalletOption` Settings UI picker remains HyperOS 2+ only; Wallet double-press works directly via the XApps toggle).
+  - Fixed `ACTION_SCREEN_OFF` `BroadcastReceiver` leak in `WalletPowerHooks.showOverLockScreen()` via per-Activity lifecycle cleanup (`onActivityDestroyed`), and cleared `WalletPreviewHooks` `holding` state on screen-off / `onStop` / `onDestroy`.
+  - Hardened APatch detection in `CompanionInstaller` and `module/status.sh` to check `su -v` (`APatch`/`FolkPatch`) before falling back to stale `ksud` paths; guarded `cmd role get-role-holders` on `SDK >= 34` in `module/boot-completed.sh`.
+  - Hardened `CompanionInstaller.applyHyperOsWalletPower(false)` so disabling Wallet restores `/data/adb/xgoogle_double_click_power_key` only when the current setting is still `launch_QAW_wallet` (matching `module/uninstall.sh`), ordered LSPosed scope requests strictly after settings commit, prevented permanent `walletnfcrel` scope-prompt suppression, added parasitic LSPosed 2.x manager guidance, and synchronized `xgoogle/src/main/assets/xapps-module.zip` with `module/` (`versionCode=147`).
+- **Added 9-case regression test suite & real policy assertions:**
+  - Added `tests/xgoogle/WalletPowerHotfixTest.java` (9/9 regression cases covering single press, `<300ms` double press, `>=300ms` slow press, feature disabled, Wallet unavailable, multi-threaded duplicate debounce, lock-screen/screen-off & auth preservation, hook isolation/guards, and persistence/APatch/safe restore).
+  - Replaced fabricated Wallet action assertions in `tests/xgoogle/XGoogleFeatureTest.java` with real `WalletPowerPolicy` contract tests.
+- **Preserved original HyperOS behavior and security guarantees:**
+  - When XGoogle Wallet is disabled (or `double_click_power_key` is set to `none`, `launch_camera`, `mi_pay`, etc.), stock HyperOS power-key behavior remains 100% untouched.
+  - Preserved genuine lock-screen authentication (`KeyguardManager#requestDismissKeyguard()`), transient QuickDraw flags (`NO_HISTORY | EXCLUDE_FROM_RECENTS`, closes on `ACTION_SCREEN_OFF`), and strict Play Integrity / DroidGuard (`com.google.android.gms.unstable`) isolation.
+
+---
+
 ## 1.0.6-thyme-a13 (Android Compatibility Edition) — by @thuanmazda
 
 **Release Target:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 (`V816.0.4.0.TGACNXM`), Qualcomm Snapdragon 870 5G (`arm64-v8a`), and Multi-ROM Architecture spanning 5 Xiaomi software generations (MIUI 13 through HyperOS 3.0, Android 11 to 16 / API 30 to 36).

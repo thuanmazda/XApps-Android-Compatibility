@@ -2,18 +2,29 @@ package io.github.leekin2.xgoogle;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.os.PowerManager;
 
 /** Google Wallet's tap-to-pay screen over the lock screen. */
-final class WalletPreviewHooks {
+public final class WalletPreviewHooks {
     /** Waiting for the lock after "Open Wallet"; the tap-to-pay screen stays open meanwhile. */
     private static volatile boolean holding;
     private static boolean unlocking;
     /** Sending Wallet's own deferred lock request. */
     private static boolean requesting;
 
+    /** Clears hold state when screen turns off so ACTION_SCREEN_OFF cleanly finishes QuickDraw. */
+    public static void onScreenOff() {
+        holding = false;
+    }
+
     private static boolean isPreview(Activity activity) {
         return WalletPowerPolicy.isQuickDrawPreview(activity.getClass().getName(),
                 activity.getIntent() == null ? null : activity.getIntent().getAction());
+    }
+
+    private static boolean isScreenOff(Activity activity) {
+        PowerManager powerManager = activity.getSystemService(PowerManager.class);
+        return powerManager != null && !powerManager.isInteractive();
     }
 
     static void install(HookInstaller hooks, ClassLoader loader, String apkPath, String dataDir) {
@@ -71,11 +82,32 @@ final class WalletPreviewHooks {
                 });
                 return null;
             });
-            // Wallet closes the screen with finishAndRemoveTask(); hold both ways of closing it.
+            // Wallet closes the screen with finishAndRemoveTask(); hold both ways of closing it while
+            // the screen remains on for keyguard unlock, but release if the screen turns off or activity ends.
             for (String close : new String[]{"finish", "finishAndRemoveTask"}) {
-                hooks.install(Activity.class.getDeclaredMethod(close), chain ->
-                        holding && isPreview((Activity) chain.getThisObject()) ? null : chain.proceed());
+                hooks.install(Activity.class.getDeclaredMethod(close), chain -> {
+                    Activity target = (Activity) chain.getThisObject();
+                    if (holding && target != null && isPreview(target)) {
+                        if (!isScreenOff(target)) return null;
+                        holding = false;
+                    }
+                    return chain.proceed();
+                });
             }
+            hooks.install(Activity.class.getDeclaredMethod("onStop"), chain -> {
+                Activity target = (Activity) chain.getThisObject();
+                if (holding && target != null && isPreview(target) && isScreenOff(target)) {
+                    holding = false;
+                }
+                return chain.proceed();
+            });
+            hooks.install(Activity.class.getDeclaredMethod("onDestroy"), chain -> {
+                Activity target = (Activity) chain.getThisObject();
+                if (holding && target != null && isPreview(target)) {
+                    holding = false;
+                }
+                return chain.proceed();
+            });
             hooks.info("WALLET Open Wallet asks for the lock on the tap-to-pay screen");
         } catch (Throwable failure) {
             hooks.unhookSince(mark);

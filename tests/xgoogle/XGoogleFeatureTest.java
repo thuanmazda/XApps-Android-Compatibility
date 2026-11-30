@@ -1,5 +1,6 @@
 package io.github.leekin2.xgoogle.test;
 
+import io.github.leekin2.xgoogle.WalletPowerPolicy;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -136,14 +137,28 @@ public class XGoogleFeatureTest {
      */
     private static void testWalletPreviewPolicy() {
         System.out.println("[XGOOGLE TEST 5] Verifying Google Wallet preview policy and authentication guards...");
-        String previewAction = "org.chromium.arc.pay.action.QUICK_DRAW";
-        String standardAction = "android.intent.action.VIEW";
+        if (!"com.google.android.apps.walletnfcrel".equals(WalletPowerPolicy.WALLET_PACKAGE)
+                || !"com.google.android.apps.wallet.main.QUICKDRAW".equals(WalletPowerPolicy.QUICKDRAW_ACTION)
+                || !"com.google.android.apps.wallet.pmode.PresentationModeActivity".equals(WalletPowerPolicy.QUICKDRAW_ACTIVITY)
+                || !"launch_QAW_wallet".equals(WalletPowerPolicy.HYPEROS_ACTION)) {
+            throw new AssertionError("WalletPowerPolicy constants mismatch!");
+        }
 
-        boolean isPreviewAction = "org.chromium.arc.pay.action.QUICK_DRAW".equals(previewAction);
-        boolean isNotPreview = "org.chromium.arc.pay.action.QUICK_DRAW".equals(standardAction);
+        boolean isPreview = WalletPowerPolicy.isQuickDrawPreview(
+                WalletPowerPolicy.QUICKDRAW_ACTIVITY, WalletPowerPolicy.QUICKDRAW_ACTION);
+        boolean isNotPreview = WalletPowerPolicy.isQuickDrawPreview(
+                WalletPowerPolicy.QUICKDRAW_ACTIVITY, "android.intent.action.VIEW");
+        boolean isAllowedQuickDraw = WalletPowerPolicy.shouldAllowLockScreenQuickDraw(
+                true, WalletPowerPolicy.QUICKDRAW_ACTIVITY, WalletPowerPolicy.QUICKDRAW_ACTION);
+        boolean isDisabledQuickDraw = WalletPowerPolicy.shouldAllowLockScreenQuickDraw(
+                false, WalletPowerPolicy.QUICKDRAW_ACTIVITY, WalletPowerPolicy.QUICKDRAW_ACTION);
 
-        if (!isPreviewAction || isNotPreview) {
+        if (!isPreview || isNotPreview || !isAllowedQuickDraw || isDisabledQuickDraw) {
             throw new AssertionError("Wallet quick draw action matcher failed!");
+        }
+        if (!WalletPowerPolicy.isGooglePayment("com.google.android.gms/com.google.android.gms.tapandpay.hce.service.TpHceService")
+                || WalletPowerPolicy.isGooglePayment("com.miui.tsmclient/.TsmService")) {
+            throw new AssertionError("Google payment component matcher failed!");
         }
 
         // Verify DroidGuard exclusion
@@ -152,7 +167,7 @@ public class XGoogleFeatureTest {
             throw new AssertionError("Integrity process identifier mismatch!");
         }
 
-        System.out.println("  PASS: Wallet preview matches only quick draw; DroidGuard safely excluded.");
+        System.out.println("  PASS: Real WalletPowerPolicy constants, QuickDraw matcher, and DroidGuard exclusion verified.");
     }
 
     /**

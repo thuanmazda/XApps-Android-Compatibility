@@ -4,7 +4,7 @@
 **Operating System:** Xiaomi HyperOS 1.0 China (`V816.0.4.0.TGACNXM`)  
 **Android Platform:** Android 13 / API 33 (`Tiramisu`)  
 **Architecture:** `arm64-v8a` (Qualcomm Snapdragon 870 5G)  
-**Package Version:** `v1.0.6-thyme-a13`  
+**Package Version:** `v1.0.6-thyme-a13.1` (`versionName=1.0.6.1`, `versionCode=147`)  
 
 ---
 
@@ -16,24 +16,24 @@ Before installing XApps, verify that your device meets the following technical r
 | :--- | :--- | :--- | :--- |
 | **Bootloader** | Unlocked | Unlocked | Fastboot status / Developer options |
 | **ROM** | HyperOS 1.0 China (Android 13) | `V816.0.4.0.TGACNXM` | Settings -> About Phone -> OS Version |
-| **Root Environment** | Magisk v24+ / KernelSU v0.6+ / APatch v0.10+ | KernelSU v0.9+ or Magisk v26.4+ | Root Manager App Dashboard |
-| **Xposed Framework** | LSPosed v1.9.2+ (API 102/103) | LSPosed Zygisk Release | LSPosed Manager Status |
+| **Root Environment** | Magisk v24+ / KernelSU v0.6+ / APatch v10763+ | APatch (`115404`+) / KernelSU / Magisk | Root Manager App Dashboard |
+| **Xposed Framework** | LSPosed 2.x (libxposed API 102) | Zygisk Next + LSPosed `v2.2.1` (API 102) | LSPosed Manager Status |
 | **Google Services** | Google Play Services & Play Store | Latest stable GMS release | Settings -> Accounts -> Google |
 
 > [!IMPORTANT]
-> **Safety Notice:** Per strict project orchestration rules, **no automatic flashing, pushing, or device state alterations are performed**. The installation is completely user-controlled.
+> **Safety Notice:** Installation is completely user-controlled. Upgrading from `v1.0.6-thyme-a13` via `adb install -r` or flashing `XApps-1.0.6.1-thyme-a13.zip` is signature-compatible and preserves existing LSPosed scopes and preferences.
 
 ---
 
-## 2. Release Artifacts Overview
+## 2. Release Artifacts Overview (`v1.0.6-thyme-a13.1`)
 
 Download or transfer the verified artifacts to your device:
 
 | File Name | File Size | SHA-256 Checksum | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`XApps-1.0.6-thyme-a13.zip`** | 11,412,895 B | `D5A05FA753BB4367A498072A256B0086CB73AB4DF2B0C338C37F7AFC7F21ACAA` | Unified flashable root module (Multi-ROM) |
-| **`XApps-1.0.6-thyme-a13.apk`** | 9,153,092 B | `D7B9C1679AAF0D5A4DACF1B8F9B353F129CAE1AA9F93AA7D15FA218AB1E57150` | Standalone release APK (R8-minified) |
-| **`XApps-1.0.6-thyme-a13-debug.apk`** | 76,382,924 B | `BDFF61739BC467F70FDE5521BD21D798434155B3592692408EC3614D696C2277` | Diagnostic debug APK with symbols |
+| **`XApps-1.0.6.1-thyme-a13.zip`** | 11,333,889 B | `348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F` | Unified flashable root module (Multi-ROM, `versionCode=147`) |
+| **`XApps-1.0.6.1-thyme-a13.apk`** | 9,085,880 B | `276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6` | Standalone release APK (R8-minified, `versionCode=147`) |
+| **`XApps-1.0.6.1-thyme-a13-debug.apk`** | 76,348,336 B | `7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51` | Diagnostic debug APK with symbols |
 
 Verification:
 ```bash
@@ -49,17 +49,17 @@ sha256sum -c SHA256SUMS.txt
 This method automatically systemizes XGoogle companion components, privapp permissions, Google Calendar sync provider, Android Auto stub, and the XApps management application.
 
 1. **Transfer the Module:**  
-   Transfer `XApps-1.0.6-thyme-a13.zip` to internal storage (`/sdcard/Download/`).
+   Transfer `XApps-1.0.6.1-thyme-a13.zip` to internal storage (`/sdcard/Download/`).
 2. **Flash the Module:**
-   - **For Magisk:** Open Magisk -> **Modules** tab -> **Install from storage** -> Select `XApps-1.0.6-thyme-a13.zip`.
-   - **For KernelSU:** Open KernelSU -> **Modules** tab -> **Install** -> Select `XApps-1.0.6-thyme-a13.zip`.
-   - **For APatch:** Open APatch -> **Modules** tab -> **Install** -> Select `XApps-1.0.6-thyme-a13.zip`.
+   - **For Magisk:** Open Magisk -> **Modules** tab -> **Install from storage** -> Select `XApps-1.0.6.1-thyme-a13.zip`.
+   - **For KernelSU:** Open KernelSU -> **Modules** tab -> **Install** -> Select `XApps-1.0.6.1-thyme-a13.zip`.
+   - **For APatch:** Open APatch -> **Modules** tab -> **Install** -> Select `XApps-1.0.6.1-thyme-a13.zip`.
 3. **Execution Verification:**  
    The installation script (`customize.sh`) will automatically:
    - Verify Android 13 baseline (`API >= 33`).
    - Validate architecture (`arm64-v8a`).
    - Copy the Google App into `/system/product/priv-app/GoogleQuickSearchBox` using systemless NoMount merge mode.
-   - Install Android Auto system stub and hotword enrollment libraries.
+   - Install Android Auto system stub and prune obsolete ColorOS DSP hotword overlays on HyperOS.
    - Install `xapps.apk` into system user storage.
 4. **Reboot:**  
    Perform a full device restart (not a soft reboot).
@@ -70,17 +70,17 @@ This method automatically systemizes XGoogle companion components, privapp permi
 
 ### Method 2: Standalone APK Installation (LSPosed Only)
 
-If you only require Xposed hooks (Quick Reply, SecurityCenter, Battery Health, Video Toolbox) without system-level Google privapp overlays:
+If you only require Xposed hooks (Google Wallet double-press, Quick Reply, SecurityCenter, Battery Health, Video Toolbox) without system-level Google privapp overlays:
 
-1. Install `XApps-1.0.6-thyme-a13.apk` using your favorite file manager or via ADB:
+1. Install `XApps-1.0.6.1-thyme-a13.apk` using your favorite file manager or via ADB (in-place upgrade preserves LSPosed scopes):
    ```bash
-   adb install XApps-1.0.6-thyme-a13.apk
+   adb install -r XApps-1.0.6.1-thyme-a13.apk
    ```
 2. Open **LSPosed Manager**.
 3. Tap on the **XApps** notification or find **XApps** in the modules list.
 4. Toggle **Enable Module** to **ON**.
 5. Select the recommended scopes listed below.
-6. Reboot the phone.
+6. Reboot the phone (required so `system_server` loads updated hooks).
 
 ---
 
@@ -90,6 +90,7 @@ To ensure all features in XGoogle, XSecurity, and XNotify function properly, ens
 
 - [x] **System Framework** (`android`)
 - [x] **System UI** (`com.android.systemui`)
+- [x] **Google Wallet** (`com.google.android.apps.walletnfcrel`) *(required when Google Wallet double-press is enabled)*
 - [x] **Settings** (`com.android.settings`)
 - [x] **Security Center** (`com.miui.securitycenter`)
 - [x] **Interconnectivity Service** (`com.milink.service`)
@@ -105,11 +106,13 @@ To ensure all features in XGoogle, XSecurity, and XNotify function properly, ens
    Navigate to **Settings** -> **Apps** -> **Manage Apps** -> Triple-dot menu -> **Default Apps** -> **Assist & voice input**. Ensure **Google** is selected.
 2. **Power Button Long-Press:**  
    Long-press the physical power button for 0.5s. Google Assistant / Gemini should trigger instead of XiaoAI.
-3. **Battery Health:**  
+3. **Google Wallet Power Double-Press (`v1.0.6-thyme-a13.1` Hotfix):**  
+   Open **XApps** -> **XGoogle** -> **Lock screen shortcuts** -> toggle **Google Wallet** ON (sets `double_click_power_key=launch_QAW_wallet` and GMS HCE `TpHceService`), ensure `com.google.android.apps.walletnfcrel` is in LSPosed scope, and reboot once. Double-press the physical power button (`<300ms`) from lock screen, screen-off, or unlocked screen to open Google Wallet QuickDraw. *(Note: HyperOS's system double-press picker UI `PowerKeyWalletOption` is HyperOS 2+ only; control Wallet double-press directly from XApps. Complete the physical biometric/NFC POS tap check in `docs/PHASE_17_QA_REPORT.md`.)*
+4. **Battery Health:**  
    Open **SecurityCenter** -> **Battery**. Authentic hardware battery health capacity and cycles are displayed directly from hardware sysfs.
-4. **Video Toolbox:**  
+5. **Video Toolbox:**  
    Open **Settings** -> **Special Features** -> **Video Toolbox**. Enable the sidebar; notice the 50-app dock capacity and "Play video sound with screen off" option.
-5. **Universal Notification Interconnectivity (XNotify):**  
+6. **Universal Notification Interconnectivity (XNotify):**  
    If paired with a Xiaomi tablet, open the tablet's interconnectivity settings; all phone applications are visible and syncable with rich icons and inline quick reply.
 
 ---

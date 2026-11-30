@@ -19,8 +19,12 @@ internal object PowerKeyWalletOption {
     private const val SETTING = "double_click_power_key"
 
     fun install(loader: ClassLoader) {
+        val activityClass = ModernReflect.findClassIfExists(ACTIVITY, loader)
+        if (activityClass == null) {
+            HookLog.i("PowerKeyWalletOption", "Power key settings activity absent on this ROM; skipping picker option")
+            return
+        }
         runCatching {
-            val activityClass = ModernReflect.findClass(ACTIVITY, loader)
             ModernReflect.findAndHookMethod(activityClass, "onCreate", android.os.Bundle::class.java,
                 object : ModernMethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {

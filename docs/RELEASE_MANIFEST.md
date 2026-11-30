@@ -1,14 +1,15 @@
-# Release Artifact Manifest: XApps v1.0.6-thyme-a13
+# Release Artifact Manifest: XApps v1.0.6-thyme-a13.1 (`1.0.6.1`)
 
 **Project:** XApps Android Compatibility Edition (Multi-ROM Port)  
-**Lead Developer:** [@Leekin2](https://github.com/Leekin2)  
-**Port Maintainer:** [@thuanmazda](https://github.com/thuanmazda)  
-**Version Tag:** `v1.0.6-thyme-a13`  
-**Release Name:** XApps Android Compatibility Edition v1.0.6-thyme-a13  
-**Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China ROM (`V816.0.4.0.TGACNXM`)  
+**Original Creator & Upstream Development:** [@Leekin2](https://github.com/Leekin2) ([Leekin2/XApps](https://github.com/Leekin2/XApps))  
+**Android 13 Port, Hotfix Implementation & Modifications:** [@thuanmazda](https://github.com/thuanmazda)  
+**Version Tag:** `v1.0.6-thyme-a13.1`  
+**Version Metadata:** `versionName=1.0.6.1` | `versionCode=147` | `applicationId=io.github.leekin2.xapps` | `module id=xapps`  
+**Release Name:** `XApps — XGoogle Wallet Hotfix`  
+**Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China ROM (`V816.0.4.0.TGACNXM`), Android 13 (API 33)  
 **Multi-ROM Platform Scope:** MIUI 13 through HyperOS 3.0 (Android 11 to 16 / API 30 to 36)  
-**Date of Release:** November 24, 2026  
-**License:** GNU Affero General Public License v3.0 (AGPL-3.0)  
+**Date of Release:** November 30, 2026  
+**License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 
 ---
 
@@ -16,27 +17,25 @@
 
 | Metadata Field | Value |
 | :--- | :--- |
-| **Suggested Repository Name** | `XApps-Android-Compatibility` |
-| **Suggested Description** | Android compatibility port of XApps for MIUI 13/14 and HyperOS 1/2/3, maintained by @thuanmazda. |
-| **Repository Visibility** | Public |
-| **Default Branch** | `main` (or `android13-port`) |
-| **Topics / Tags** | `xiaomi`, `hyperos`, `hyperos-1`, `hyperos-2`, `miui13`, `miui14`, `android13`, `android14`, `android15`, `lsposed`, `zygisk`, `kernelsu`, `magisk`, `apatch`, `thyme`, `mi-10s`, `snapdragon870` |
-| **Upstream Fork Target** | `https://github.com/Leekin2/XApps` |
-| **Release Tag** | `v1.0.6-thyme-a13` |
-| **Release Title** | `XApps Android Compatibility Edition v1.0.6-thyme-a13` |
+| **Repository** | `https://github.com/thuanmazda/XApps-Android-Compatibility` |
+| **Description** | Android compatibility port of XApps for MIUI 13/14 and HyperOS 1/2/3, maintained by @thuanmazda. |
+| **Active Branch** | `android13-port` |
+| **Upstream Reference** | `https://github.com/Leekin2/XApps` (`v1.0.6`, commit `e68b002`) |
+| **Release Tag** | `v1.0.6-thyme-a13.1` |
+| **Release Title** | `XApps — XGoogle Wallet Hotfix` |
 
 ---
 
 ## 2. Release Binaries & Cryptographic Checksums
 
-All official release artifacts have been built, verified, and cataloged:
+All official release artifacts have been built cleanly, validated via `aapt2` / `apksigner` / `tests/run_automated_tests.py` (14/14 PASS), and cataloged:
 
 | Binary Artifact | Format | Exact Size | SHA-256 Cryptographic Checksum | Target Use Case |
 | :--- | :---: | :---: | :--- | :--- |
-| **`XApps-1.0.6-thyme-a13.apk`** | Android Package | 9,153,092 B | `D7B9C1679AAF0D5A4DACF1B8F9B353F129CAE1AA9F93AA7D15FA218AB1E57150` | Production Release APK (R8-minified, `minSdk 33`, `arm64-v8a`) for APK-Only Mode or manual update. |
-| **`XApps-1.0.6-thyme-a13.zip`** | Root Module ZIP | 11,412,895 B | `D5A05FA753BB4367A498072A256B0086CB73AB4DF2B0C338C37F7AFC7F21ACAA` | Flashable Multi-ROM Root Companion Module for KernelSU, KernelSU-Next, SukiSU, APatch, and Magisk. |
-| **`XApps-1.0.6-thyme-a13-debug.apk`** | Android Package | 76,382,924 B | `BDFF61739BC467F70FDE5521BD21D798434155B3592692408EC3614D696C2277` | Diagnostic Debug APK with unstripped symbols and full logging for troubleshooting. |
-| **`SHA256SUMS.txt`** | Plain Text | 240 B | `E6A2132DBC0451C8131378D0EB4B76C09CBE12EFE88D0090226305C01306C9B0` | Standard SHA-256 verification manifest. |
+| **`XApps-1.0.6.1-thyme-a13.apk`** | Android Package | 9,085,880 B | `276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6` | Production Release APK (R8-minified, `minSdk 33`, `targetSdk 36`, `arm64-v8a`, `versionCode=147`) for APK-Only Mode or in-place upgrade. |
+| **`XApps-1.0.6.1-thyme-a13.zip`** | Root Module ZIP | 11,333,889 B | `348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F` | Flashable Multi-ROM Root Companion Module (`id=xapps`, `version=1.0.6.1`, `versionCode=147`) for APatch, KernelSU, KernelSU-Next, SukiSU, and Magisk. |
+| **`XApps-1.0.6.1-thyme-a13-debug.apk`** | Android Package | 76,348,336 B | `7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51` | Diagnostic Debug APK with unstripped symbols and `android:debuggable=true` for troubleshooting. |
+| **`SHA256SUMS.txt`** | Plain Text | 288 B | `438450F7EB05A54975240C6B74788BD5F5AF7E11A8C96C27526BC78AC71672AC` | Standard SHA-256 verification manifest. |
 
 Verification command:
 ```bash
@@ -47,51 +46,45 @@ sha256sum -c SHA256SUMS.txt
 
 ## 3. Package Structure & Internal Layout
 
-### 3.1 Release APK Layout (`XApps-1.0.6-thyme-a13.apk`)
-```
-XApps-1.0.6-thyme-a13.apk
-├── AndroidManifest.xml          (minSdkVersion=33, targetSdkVersion=35, compileSdkVersion=36)
-├── classes.dex                  (Core application, Miuix Compose UI, LSPosed entrypoints)
-├── classes2.dex                 (Multi-ROM adapters, RomDetection, HookRegistry)
-├── lib/
-│   └── arm64-v8a/
-│       ├── libdexkit.so         (Native DexKit pattern search engine)
-│       └── ...
-├── res/                         (Dynamic vector drawables, layouts, and strings)
-└── assets/                      (Bundled system configurations and coordinate regions)
+### 3.1 Release APK Layout (`XApps-1.0.6.1-thyme-a13.apk`)
+```text
+XApps-1.0.6.1-thyme-a13.apk
+├── AndroidManifest.xml          (package=io.github.leekin2.xapps, versionCode=147, versionName=1.0.6.1, minSdk=33, targetSdk=36, compileSdk=37, debuggable=absent)
+├── classes.dex                  (R8-minified XApps UI, XGoogle/XSecurity/XNotify hooks, WalletPowerPolicy & HyperOS 1.0 Wallet hooks)
+├── META-INF/xposed/
+│   ├── module.prop              (minApiVersion=102, targetApiVersion=102, exceptionMode=protective)
+│   └── java_init.list           (io.github.leekin2.xapps.XAppsModule)
+├── lib/arm64-v8a/
+│   ├── libdexkit.so             (Native DexKit pattern search engine)
+│   └── libandroidx.graphics.path.so
+├── res/                         (Shrunk resources, Compose/Miuix assets, localized strings)
+└── assets/
+    └── xapps-module.zip         (4,722,901 B, 35 entries synced with module/, version=1.0.6.1, versionCode=147)
 ```
 
-### 3.2 Root Module Layout (`XApps-1.0.6-thyme-a13.zip`)
-```
-XApps-1.0.6-thyme-a13.zip
-├── customize.sh                 (Dynamic ROM detection, API 33 gate, HyperOS minimization)
-├── module.prop                  (id=xapps, version=1.0.6-thyme-a13, minApi=33)
-├── xapps.apk                    (Bundled XApps-1.0.6-thyme-a13.apk)
-├── META-INF/
-│   └── com/google/android/
-│       ├── update-binary        (Magisk / KernelSU / APatch module installer)
-│       └── updater-script
-├── system/
-│   ├── etc/
-│   │   ├── permissions/         (Privapp whitelists for Google Services & Android Auto)
-│   │   └── sysconfig/           (Google battery whitelists and power configs)
-│   └── priv-app/
-│       ├── AndroidAutoStub/
-│       └── GoogleCalendarSync/
-└── README.md
+### 3.2 Root Module Layout (`XApps-1.0.6.1-thyme-a13.zip`)
+```text
+XApps-1.0.6.1-thyme-a13.zip
+├── customize.sh                 (API >= 33 gate, HyperOS minimization & pruning)
+├── boot-completed.sh            (SDK >= 34 role guard, boot key/permission setup)
+├── status.sh                    (su -v APatch-first BusyBox diagnostics)
+├── uninstall.sh                 (Non-destructive rollback of double_click_power_key & key backups)
+├── module.prop                  (id=xapps, name=XApps, version=1.0.6.1, versionCode=147, author=Leekin)
+├── xapps.apk                    (Byte-identical copy of XApps-1.0.6.1-thyme-a13.apk)
+├── META-INF/com/google/android/
+│   ├── update-binary
+│   └── updater-script
+├── calendar/                    (GoogleCalendarSyncAdapter.apk, sync-setup.dex)
+└── system/product/              (Privapp permissions, sysconfigs, AndroidAutoStub, hotword components)
 ```
 
 ---
 
-## 4. Documentation Artifacts Attached to Release
+## 4. Documentation Artifacts Accompanying Release
 
-The following core documentation documents accompany this release:
-- [`README.md`](../README.md): Primary public project overview, dual installation modes, LSPosed scope matrix, and troubleshooting.
-- [`CHANGELOG.md`](../CHANGELOG.md): Comprehensive version changelog from upstream 1.0.2 to 1.0.6-thyme-a13.
-- [`CREDITS.md`](../CREDITS.md): Full authorship attribution and upstream copyleft citations.
-- [`NOTICE`](../NOTICE): Legal copyright notices and Section 5 substantial modifications list.
-- [`docs/RELEASE_NOTES.md`](RELEASE_NOTES.md): Detailed architectural release notes.
-- [`docs/COMPATIBILITY_MATRIX.md`](COMPATIBILITY_MATRIX.md): Complete 10-combination cross-ROM matrix.
-- [`docs/INSTALLATION_GUIDE.md`](INSTALLATION_GUIDE.md): Step-by-step flashing and APK-only guide.
-- [`docs/RECOVERY_GUIDE.md`](RECOVERY_GUIDE.md): Emergency bootloop recovery and rollback guide.
-- [`docs/FINAL_RELEASE_AUDIT.md`](FINAL_RELEASE_AUDIT.md): Comprehensive quality and compliance audit.
+- [`README.md`](../README.md): Project overview, dual installation modes, LSPosed scope table, Wallet compatibility notes, and verified checksums.
+- [`CHANGELOG.md`](../CHANGELOG.md): Full changelog from upstream `1.0` through `1.0.6.1-thyme-a13` (`v1.0.6-thyme-a13.1`).
+- [`CREDITS.md`](../CREDITS.md), [`NOTICE`](../NOTICE), [`LICENSE`](../LICENSE): Full dual attribution (`@Leekin2` & `@thuanmazda`) and AGPL-3.0 copyleft compliance.
+- [`docs/RELEASE_NOTES.md`](RELEASE_NOTES.md): Hotfix release notes, tested compatibility, checksums, and upgrade/rollback instructions.
+- [`docs/XGOOGLE_FEATURE_MATRIX.md`](XGOOGLE_FEATURE_MATRIX.md), [`docs/COMPATIBILITY_MATRIX.md`](COMPATIBILITY_MATRIX.md), [`docs/KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md), [`docs/INSTALLATION_GUIDE.md`](INSTALLATION_GUIDE.md): Updated feature, compatibility, limitation, and installation documentation.
+- Phase 14–19 Hotfix Engineering Reports: [`PHASE_14_ROOT_CAUSE_REPORT.md`](PHASE_14_ROOT_CAUSE_REPORT.md), [`PHASE_15_HOOK_CONFIGURATION_REPORT.md`](PHASE_15_HOOK_CONFIGURATION_REPORT.md), [`PHASE_16_IMPLEMENTATION_REPORT.md`](PHASE_16_IMPLEMENTATION_REPORT.md), [`PHASE_17_QA_REPORT.md`](PHASE_17_QA_REPORT.md), [`PHASE_18_BUILD_REPORT.md`](PHASE_18_BUILD_REPORT.md), [`PHASE_19_DOCUMENTATION_REPORT.md`](PHASE_19_DOCUMENTATION_REPORT.md).

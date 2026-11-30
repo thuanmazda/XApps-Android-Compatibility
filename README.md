@@ -35,7 +35,7 @@ XApps Android Compatibility Edition is a collaborative open-source evolution of 
 | **ROM Base** | **Xiaomi HyperOS 1.0 China ROM (`V816.0.4.0.TGACNXM`)** | **MIUI 13**, **MIUI 14**, **HyperOS 1.0**, **HyperOS 2.0**, **HyperOS 3.0** |
 | **Android Versions** | **Android 13 (API 33)** | **Android 11 (API 30)** through **Android 16 (API 36)** |
 | **Root Managers** | KernelSU, KernelSU-Next, SukiSU, APatch, Magisk | KernelSU, KernelSU-Next, SukiSU, APatch, Magisk |
-| **ART Hook Engine** | LSPosed (Zygisk / API 102) | LSPosed (v1.9.2+ or JingMatrix modern fork) |
+| **ART Hook Engine** | LSPosed 2.x (Zygisk / API 102, e.g., `v2.2.1`) | LSPosed 2.x (API 102; e.g., JingMatrix LSPosed 2.x) |
 
 For comprehensive cross-ROM and cross-Android validation details, see [docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md).
 
@@ -68,6 +68,7 @@ XApps consists of three modular subsystems. Each can be independently toggled fr
 
 ### 1. XGoogle
 - **Power Button Interception:** Seamless Google Assistant or Gemini launch on long-press with hardware debouncing; fully preserves Xiaomi power menu fallback.
+- **Google Wallet Power Double-Press (`v1.0.6-thyme-a13.1` / `1.0.6.1` Hotfix):** Verified on Xiaomi Mi 10S HyperOS 1.0 China (Android 13 / API 33, APatch + LSPosed 2.2.1). Double-pressing the physical power button (`<300ms`) launches Google Wallet QuickDraw (`PresentationModeActivity`) from lock screen or screen-off while preserving genuine lock-screen PIN/biometric authentication, stock HyperOS behavior when disabled, and Play Integrity / DroidGuard isolation. *(Known limitation: HyperOS Settings picker UI `PowerKeyWalletOption` remains HyperOS 2+ only; Wallet double-press works directly via **XApps -> XGoogle -> Lock screen shortcuts -> Google Wallet**.)*
 - **Circle to Search (Omni):** Long-press navigation handle or pill to trigger visual search, with automated Android 13 `SurfaceControl`/`UiAutomation` screenshot fallback.
 - **Google Lens Camera Integration:** Dynamic resource scanner injects Lens trigger into Xiaomi Camera (`com.android.camera`) v4.5 and v5.0+ without crashing.
 - **Voice Match & Hey Google:** Native GMS hotword integration without background recording or battery drain.
@@ -95,19 +96,19 @@ XApps supports two distinct installation topologies:
 ### Mode A: Root Companion Mode (Recommended)
 *Installs the APK, automatically enables LSPosed hooks, registers recommended app scopes, and sets up privileged GMS permissions.*
 
-1. Download `XApps-1.0.6-thyme-a13.zip` from [Releases](https://github.com/thuanmazda/XApps/releases).
+1. Download `XApps-1.0.6.1-thyme-a13.zip` from [Releases (`v1.0.6-thyme-a13.1`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.1).
 2. Open your root manager (**KernelSU**, **APatch**, or **Magisk**).
-3. Flash `XApps-1.0.6-thyme-a13.zip` via the Modules tab.
+3. Flash `XApps-1.0.6.1-thyme-a13.zip` via the Modules tab.
 4. Reboot the device.
 5. Launch **XApps**, configure your desired features, and grant optional permissions.
 
 ### Mode B: APK-Only Mode (Zero-Overlay / Maximum Security)
 *Ideal for users who prioritize root-safety, Mobile Banking compatibility, and zero system partition modifications.*
 
-1. Download `XApps-1.0.6-thyme-a13.apk` from [Releases](https://github.com/thuanmazda/XApps/releases).
-2. Install the APK normally via your file manager or ADB:
+1. Download `XApps-1.0.6.1-thyme-a13.apk` from [Releases (`v1.0.6-thyme-a13.1`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.1).
+2. Install the APK normally via your file manager or ADB (signature-compatible in-place upgrade over `v1.0.6-thyme-a13`):
    ```bash
-   adb install -r XApps-1.0.6-thyme-a13.apk
+   adb install -r XApps-1.0.6.1-thyme-a13.apk
    ```
 3. Open **LSPosed Manager**, locate **XApps**, and enable the module.
 4. Configure the LSPosed Scope according to your enabled features (see table below).
@@ -119,8 +120,9 @@ XApps supports two distinct installation topologies:
 
 | Target Package | Recommended For | Subsystem |
 | :--- | :--- | :--- |
-| `android` (System Framework) | Power key interception, Smart Lock, system hooks | XGoogle / XSecurity |
-| `com.android.systemui` | Circle to Search, navigation bar, clock seconds | XGoogle / XSecurity |
+| `android` (System Framework) | Power key Assistant & Wallet double-press, Smart Lock, system hooks | XGoogle / XSecurity |
+| `com.android.systemui` | Circle to Search, navigation bar, Wallet shortcut receiver, clock seconds | XGoogle / XSecurity |
+| `com.google.android.apps.walletnfcrel` | Google Wallet lock-screen QuickDraw preview & auth prompt *(required when Wallet switch is enabled)* | XGoogle |
 | `com.miui.securitycenter` | SecurityCenter unlocks, Game Turbo, battery stats | XSecurity |
 | `com.miui.powerkeeper` | Refresh rate lock, performance profile fixes | XSecurity |
 | `com.android.camera` | Google Lens camera shortcut injection | XGoogle |
@@ -131,17 +133,17 @@ XApps supports two distinct installation topologies:
 
 ---
 
-## Verified Release Artifacts
+## Verified Release Artifacts (`v1.0.6-thyme-a13.1` / `1.0.6.1`)
 
-| File Name | Format | Size | SHA-256 Checksum |
+| File Name | Format | Exact Size | SHA-256 Checksum |
 | :--- | :--- | :--- | :--- |
-| **`XApps-1.0.6-thyme-a13.apk`** | Release APK | ~9.15 MB | `D7B9C1679AAF0D5A4DACF1B8F9B353F129CAE1AA9F93AA7D15FA218AB1E57150` |
-| **`XApps-1.0.6-thyme-a13.zip`** | Root Module ZIP | ~11.41 MB | `D5A05FA753BB4367A498072A256B0086CB73AB4DF2B0C338C37F7AFC7F21ACAA` |
-| **`XApps-1.0.6-thyme-a13-debug.apk`** | Debug APK | ~76.38 MB | `BDFF61739BC467F70FDE5521BD21D798434155B3592692408EC3614D696C2277` |
+| **`XApps-1.0.6.1-thyme-a13.apk`** | Release APK (R8-minified, `versionCode=147`) | 9,085,880 B (~8.66 MiB) | `276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6` |
+| **`XApps-1.0.6.1-thyme-a13.zip`** | Root Module ZIP (`id=xapps`, `versionCode=147`) | 11,333,889 B (~10.81 MiB) | `348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F` |
+| **`XApps-1.0.6.1-thyme-a13-debug.apk`** | Debug APK (unstripped symbols) | 76,348,336 B (~72.81 MiB) | `7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51` |
 
 Verify checksums using PowerShell or bash:
 ```powershell
-Get-FileHash -Algorithm SHA256 XApps-1.0.6-thyme-a13.apk
+Get-FileHash -Algorithm SHA256 XApps-1.0.6.1-thyme-a13.apk
 ```
 
 ---
@@ -153,12 +155,18 @@ Get-FileHash -Algorithm SHA256 XApps-1.0.6-thyme-a13.apk
 - Verify that **Google** is set as your default Digital Assistant app in Android Settings (`Settings → Apps → Manage apps → Default apps → Assist & voice input`).
 - Verify that the XGoogle master switch and "Power button Assistant" switch are turned on.
 
-### 2. Circle to Search does not activate
+### 2. Google Wallet double-press power button notes & known limitations
+- Enable **Google Wallet** inside **XApps → XGoogle → Lock screen shortcuts → Google Wallet** and perform a full reboot after updating so `system_server` loads the `1.0.6.1` HyperOS 1.0 hooks.
+- Ensure `android` (`system_server`), `com.android.systemui`, and `com.google.android.apps.walletnfcrel` are checked in LSPosed scope.
+- **Known limitation (HyperOS 1.0):** HyperOS's native Settings picker entry (`PowerKeyWalletOption` / `DoubleClickPowerKeySettingsActivity`) is **HyperOS 2+ only**. On HyperOS 1.0, Google Wallet will not appear inside HyperOS's system double-press picker UI — instead, toggle Google Wallet directly inside XApps, which manages `double_click_power_key=launch_QAW_wallet` and restores your previous setting when turned off.
+- **Manual checks:** Lock-screen/screen-off QuickDraw launch, single-press/disabled fallback, auth preservation, and reboot persistence are live-verified on Mi 10S HyperOS 1.0 (`docs/PHASE_17_QA_REPORT.md`); physical biometric/NFC POS tap-to-pay and in-app toggle round-trip remain on the user checklist.
+
+### 3. Circle to Search does not activate
 - Ensure `com.android.systemui` is checked in the LSPosed scope.
 - If using 3-button navigation, Circle to Search requires holding the Home button. On full-screen gestures, hold the navigation bar pill.
 - On Android 13, the fallback screenshot engine captures the screen immediately; ensure screen overlay permissions are allowed if prompted.
 
-### 3. Banking or Integrity Apps Fail
+### 4. Banking or Integrity Apps Fail
 - XApps contains **zero** root-hiding or detection-bypass code. It will never interfere with SafetyNet, Play Integrity, or banking applications.
 - If an app detects root, ensure your root manager (KernelSU/APatch/Magisk) uses its native deny-list / umount mechanisms. Alternatively, use **APK-Only Mode** which leaves system partitions 100% untouched.
 
@@ -193,11 +201,11 @@ Get-FileHash -Algorithm SHA256 XApps-1.0.6-thyme-a13.apk
 # Set JAVA_HOME
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
-# Clean build and compile Release APK
-.\gradlew :app:assembleMi10sAndroid13Release
+# Clean build and compile Release & Debug APKs
+.\gradlew clean :app:assembleMi10sAndroid13Release :app:assembleMi10sAndroid13Debug
 
-# Package root module ZIP
-python packaging/package_release.py
+# Package root module ZIP and SHA256SUMS.txt
+python tools/package_release.py
 
 # Run comprehensive 14-suite automated tests
 python tests/run_automated_tests.py

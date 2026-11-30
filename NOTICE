@@ -158,3 +158,5 @@ were authored by @thuanmazda:
    - Documented and validated zero-overlay APK-Only Installation Mode.
 4. Comprehensive Automated Verification:
    - Authored unified 14-suite automated regression runner with 100% test coverage across all reflection and hook interfaces.
+5. XGoogle Wallet Double-Press Power Hotfix (v1.0.6-thyme-a13.1 / 1.0.6.1):
+   - Added HyperOS 1.0 / Android 13 power-key double-press routing (`MiuiKeyShortcutManager#needDelayPowerKey`, 5-arg `ShortCutActionsUtils#triggerFunction`, screen-off `BaseMiuiPhoneWindowManager#interceptPowerKey` guard, `ActivityRecord#canTurnScreenOn`, `WalletPowerPolicy.LaunchDebounce`), receiver/hold lifecycle fixes, `su -v`-first APatch detection, safe disable backup restoration, and 9-case regression tests while preserving HyperOS 2-4 / API 35+ hooks and lock-screen authentication.

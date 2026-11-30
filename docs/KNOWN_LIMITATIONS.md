@@ -25,14 +25,21 @@ In accordance with strict verification rules, this document details every known 
   - Passkey hooks in `system_server` are bypassed, preventing `ClassNotFoundException`.
 - **User Impact:** Passkeys operate via Google Play Services FIDO2 client and Android 13 Autofill framework rather than the native Android 14+ Credential Manager dialog.
 
-### 2.2 Google Wallet Tap-to-Pay (`XGoogle`)
-- **Limitation:** Automated test environments cannot simulate live physical NFC Point-of-Sale (POS) terminals or dynamic EMV cardholder tokenization.
-- **Validated Scope:**
-  - Default payment app role (`android.app.role.PAYMENT`) assignment.
-  - Host-based Card Emulation (HCE) service binding.
-  - Preview lockscreen unlock interception.
-- **Untested Scope:** Physical tap-to-pay transaction processing at merchant terminals.
-- **User Impact:** Status is classified strictly as **PARTIAL / NOT TESTED (Physical POS)**. Requires user device testing with a live NFC terminal.
+### 2.2 Google Wallet Double-Press & Tap-to-Pay (`XGoogle`)
+- **Validated Live Scope (`v1.0.6-thyme-a13.1` / `1.0.6.1` on Mi 10S HyperOS 1.0 China, Android 13, APatch + LSPosed 2.2.1):**
+  - Double-press power button (`<300ms`) launches Google Wallet QuickDraw (`com.google.android.apps.walletnfcrel` / `PresentationModeActivity` / `QUICKDRAW`) from both lock screen and screen-off (`Dozing`), with 650ms duplicate-launch debounce and zero `IntentReceiverLeaked` errors.
+  - Single press, slow two-press (`>=300ms`), and disabled (`double_click_power_key=none`) preserve stock HyperOS behavior with zero unintended Wallet launches.
+  - Default NFC HCE payment component (`Settings.Secure.nfc_payment_default_component` -> `com.google.android.gms/com.google.android.gms.tapandpay.hce.service.TpHceService`) validated live (`android.app.role.WALLET` is Android 15 / API 35+ only and is cleanly skipped on API 33).
+  - Lock-screen QuickDraw occlusion preserves genuine Android security (`mSecure=true`, `mTrusted=false`, `KeyguardManager#requestDismissKeyguard()` preserved; closes cleanly on `ACTION_SCREEN_OFF`; DroidGuard untouched).
+  - Reboot and LSPosed process-reload persistence verified live.
+- **Architectural Limitation — HyperOS Settings Picker UI (`PowerKeyWalletOption`):**
+  - `com.miui.miinput.gesture.powerkey.DoubleClickPowerKeySettingsActivity` in `com.miui.securitycore` is **HyperOS 2+ only**. On HyperOS 1.0, `PowerKeyWalletOption` safely no-ops instead of hooking obfuscated `com.miui.miinput` classes.
+  - **User Impact:** Configure Google Wallet double-press directly via **XApps -> XGoogle -> Lock screen shortcuts -> Google Wallet** (works directly without the HyperOS Settings picker entry).
+- **Manual Physical User Checklist (Untested by Automation by Design):**
+  - Physical unlocked home-screen double-press verification.
+  - Physical biometric/PIN prompt interaction on QuickDraw / "Open Wallet" and live NFC Point-of-Sale (POS) tap-to-pay transaction at a real merchant terminal.
+  - In-app `feature_wallet` OFF -> ON toggle round-trip in XApps UI and destructive Wallet-uninstall fallback test on a live device (covered by unit tests and code audit).
+  - **User Impact:** Power double-press QuickDraw launch is **VERIFIED**; physical NFC POS tap-to-pay and biometric interaction remain **PARTIAL / MANUAL CHECKLIST** (see [`docs/PHASE_17_QA_REPORT.md`](PHASE_17_QA_REPORT.md)).
 
 ### 2.3 Hey Google SoundTrigger DSP Enrollment (`XGoogle`)
 - **Limitation:** On Xiaomi HyperOS China ROM, Qualcomm Hexagon DSP audio offloading interacts with XiaoAI proprietary hotword listeners. Attempting to force direct hardware DSP model enrollment causes audioflinger service crashes.
@@ -79,4 +86,5 @@ In accordance with strict verification rules, this document details every known 
 | **Universal Notification Interconnect** | **PASS** | Fully operational over MiLink |
 | **Universal Quick Reply Box** | **PASS** | Fully operational on SystemUI |
 | **Passkey / Credential Manager** | **PARTIAL** | API 34+; falls back to Android 13 Autofill |
-| **Google Wallet Tap-to-Pay** | **PARTIAL** | Role validated; physical POS requires user test |
+| **Google Wallet Power Double-Press (QuickDraw)** | **VERIFIED** | Live verified on Mi 10S HyperOS 1.0 (`1.0.6.1`); `PowerKeyWalletOption` Settings picker UI is HyperOS 2+ only |
+| **Google Wallet Physical NFC POS & Biometric Tap** | **PARTIAL** | GMS HCE & lock-screen auth guard verified; live biometric/POS tap & UI toggle on manual checklist |

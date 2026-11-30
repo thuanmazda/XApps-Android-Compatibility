@@ -1,99 +1,97 @@
-# Release Notes: XApps v1.0.6-thyme-a13 (Android Compatibility Edition)
+# Release Notes: XApps — XGoogle Wallet Hotfix (`v1.0.6-thyme-a13.1`)
 
-**Release Tag:** `v1.0.6-thyme-a13`  
-**Original Upstream:** [Leekin2/XApps](https://github.com/Leekin2/XApps) (v1.0.6)  
-**Lead Developer:** [@Leekin2](https://github.com/Leekin2)  
-**Port Maintainer:** [@thuanmazda](https://github.com/thuanmazda)  
-**Release Date:** November 24, 2026  
-**License:** [GNU Affero General Public License v3.0 (AGPL-3.0)](../LICENSE)  
+**Release Title:** `XApps — XGoogle Wallet Hotfix`  
+**Release Tag:** `v1.0.6-thyme-a13.1` (`versionName=1.0.6.1`, `versionCode=147`)  
+**Original Upstream:** [Leekin2/XApps](https://github.com/Leekin2/XApps) (`v1.0.6`, base commit `e68b002`)  
+**Original Creator & Upstream Development:** [@Leekin2](https://github.com/Leekin2)  
+**Android 13 Port, Hotfix Implementation & Modifications:** [@thuanmazda](https://github.com/thuanmazda)  
+**Release Date:** November 30, 2026  
+**License:** [GNU Affero General Public License v3.0 (AGPL-3.0)](../LICENSE)
 
 ---
 
 ## 1. Executive Summary
 
-XApps `v1.0.6-thyme-a13` ("Android Compatibility Edition") is a major architectural port and multi-generation enhancement of the XApps Xiaomi system customization suite. Originally targeting Android 15/HyperOS 2.0+, this release backports the entire platform to **Android 13 (API 33)** baseline on the **Xiaomi Mi 10S (`thyme`)** running **HyperOS 1.0 China ROM (`V816.0.4.0.TGACNXM`)**, while simultaneously engineering a scalable **Multi-ROM Compatibility Architecture** supporting 5 generations of Xiaomi software (MIUI 13 through HyperOS 3.0, Android 11 to 16 / API 30 to 36).
+`v1.0.6-thyme-a13.1` (`1.0.6.1`, `versionCode=147`) is a targeted, forward-compatible hotfix release for **XApps Android Compatibility Edition** resolving the **XGoogle Wallet double-press power button** incompatibility on **Xiaomi HyperOS 1.0 / Android 13 (API 33)**.
+
+Upstream XGoogle targeted HyperOS 2–4 / Android 15+ APIs (`ShortCutActionsUtils#launchDefaultWallet()`, `CentralSurfacesCommandQueueCallbacks#onWalletLaunchGestureDetected()`, and `PowerKeyWalletOption` in `com.miui.securitycore`) that do not exist on Android 13 / HyperOS 1.0, while HyperOS 1.0's `MiuiKeyShortcutManager#needDelayPowerKey()` rejected `double_click_power_key=launch_QAW_wallet`. This hotfix adds verified HyperOS 1.0 / API 33 hooks alongside the existing HyperOS 2–4 / API 35+ routes, hardens APatch/configuration/lifecycle handling, synchronizes the bundled companion ZIP (`versionCode=147`), and adds a 9-case automated regression suite.
 
 ---
 
-## 2. Release Highlights
+## 2. What Changed in `v1.0.6-thyme-a13.1` (`1.0.6.1`)
 
-### Multi-ROM Architecture & Dynamic Engine
-- **Dynamic ROM Detection:** Interrogates vendor properties (`ro.miui.ui.version.name`, `ro.mi.os.version.name`, `ro.build.version.incremental`, and security patch properties) to identify ROM family, regional variant (`CN`, `MI`, `EU`, `IN`, `RU`, `TR`, `TW`, `ID`), and device codename.
-- **5 Generation Adapters:** Dedicated adapters (`Miui13Adapter`, `Miui14Adapter`, `HyperOs1Adapter`, `HyperOs2Adapter`, `HyperOs3Adapter`) instantiated dynamically via `RomAdapterFactory`.
-- **VersionAwareHookRegistry:** Centrally coordinates 32 core hook sets with enforced `minApi`/`maxApi` boundaries and deterministic fallback behaviors when classes or methods are absent.
-- **DynamicResourceResolver:** Eliminates hardcoded hexadecimal resource IDs in favor of runtime package resource resolution against `com.android.systemui`, `com.miui.securitycenter`, and `com.android.camera`.
-
-### Subsystem Enhancements
-
-#### XGoogle (16 Features Validated)
-- **Power Button Interception:** Reliable long-press Assistant / Gemini triggering with hardware debouncing; fully preserves original HyperOS power menu fallback.
-- **Circle to Search (Omni):** Safe long-press navigation handle trigger with an automated Android 13 screenshot capture fallback (`UiAutomation` / `SurfaceControl`) where Android 14+ `AssistContent` APIs are unavailable.
-- **Google Lens Camera Integration:** Dynamic view hierarchy scanner in Xiaomi Camera v4.5 and v5.0+; fails safely without crashing camera previews.
-- **Hey Google & Voice Match:** Validated GMS hotword integration without background microphone recording or privacy violations.
-- **Google Services China Fixes:** Photos unlimited backup profile spoofing, Google Maps Timeline geocoder resolution, and Google Wallet power key double-press binding.
-
-#### XSecurity (22 Features Validated)
-- **SecurityCenter Enhancements:** Non-intrusive hook layer bypassing package installer delays and inter-app launch warnings without replacing system APKs.
-- **Game Turbo & Performance Profiles:** Unlocks high refresh rate profiles (up to 90Hz/120Hz/144Hz) and video toolbox shortcuts via validated Xiaomi vendor interfaces.
-- **Authentic Battery Health:** Queries kernel sysfs nodes (`/sys/class/power_supply/bms/`) and `IBatteryStats` for genuine battery telemetry; strictly prohibits fabricated health percentages.
-- **VoLTE & VoNR Modern Carrier Telemetry:** Verified IMS/modem status without false advertising on unsupported hardware.
-- **Find Device Worldwide Fix:** Restores street address reporting to `i.mi.com/find` worldwide on China ROMs.
-- **System Tweaks:** Seconds on status bar clock, Extend Unlock (Smart Lock) restoration, and touch-blocking fix for Google motion cues.
-
-#### XNotify
-- **Cross-Device Notification Forwarding:** Encrypted peer-to-peer notification sync between Xiaomi phones and tablets.
-- **Universal Quick Reply:** Standardized `RemoteInput` intent dispatching allowing inline replies from any notification shade.
-- **Android 13 Permission Compliance:** Fully compliant with `POST_NOTIFICATIONS` runtime permissions and background execution restrictions.
-
-### Root Module Minimization & Security Hardening
-- **Dynamic Pruning:** `customize.sh` detects HyperOS at install time and safely strips obsolete ColorOS DSP hotword enrollment APKs and redundant audio resourcemanager XML overlays.
-- **Zero Root Hiding / No Detection Bypasses:** Verified 0 lines of anti-detection or banking evasion code, ensuring zero interference with SafetyNet, Play Integrity, or Mobile Banking (MB) applications.
-- **APK-Only Mode:** Certified 100% operational in standalone LSPosed APK mode without flashing any root module ZIP.
+### XGoogle Wallet Double-Press Power Hotfix
+- **HyperOS 1.0 / Android 13 Power Double-Press Routing (`WalletPowerHooks.kt`, `WalletPowerPolicy.java`):**
+  - Hooked `MiuiKeyShortcutManager#needDelayPowerKey()` so HyperOS 1.0 recognizes `double_click_power_key=launch_QAW_wallet` alongside stock `mi_pay` / `au_pay` / `google_pay` without altering single-press sleep/wake.
+  - Hooked 5-argument `ShortCutActionsUtils#triggerFunction(String, String, Bundle, boolean, String)` once to launch Google Wallet QuickDraw (`com.google.android.apps.walletnfcrel` / `PresentationModeActivity` / `com.google.android.apps.wallet.main.QUICKDRAW`) with thread-safe `WalletPowerPolicy.LaunchDebounce` (650ms guard) and clean display wake when `!isInteractive`.
+  - Added guarded `BaseMiuiPhoneWindowManager#interceptPowerKey(KeyEvent, boolean)` screen-off handling (`!isScreenOn` only; fast-path return when screen is on) and `ActivityRecord#canTurnScreenOn()` alongside `canShowWhenLocked()`.
+  - Preserved upstream HyperOS 2–4 (`ShortCutActionsUtils#launchDefaultWallet()`) and Android 15+ (`CentralSurfacesCommandQueueCallbacks#onWalletLaunchGestureDetected()`, gated on API 35+) routes.
+- **Lock-Screen Lifecycle & Security Preservation (`WalletPowerHooks.kt`, `WalletPreviewHooks.java`):**
+  - Fixed `ACTION_SCREEN_OFF` `BroadcastReceiver` leak in `showOverLockScreen()` via per-`Activity` `WeakHashMap` + `onActivityDestroyed` cleanup.
+  - Reset `WalletPreviewHooks` `holding` state on `ACTION_SCREEN_OFF`, `onStop`, and `onDestroy` so QuickDraw always closes on screen-off.
+  - Preserved genuine Android lock-screen authentication (`KeyguardManager#requestDismissKeyguard()`), transient QuickDraw flags (`NO_HISTORY | EXCLUDE_FROM_RECENTS`), and Play Integrity / DroidGuard (`com.google.android.gms.unstable`) isolation.
+- **Configuration, APatch & Scope Hardening:**
+  - `CompanionInstaller.java` & `module/status.sh`: Check active root manager via `su -v` (`APatch` / `FolkPatch` -> `/data/adb/apd` & `/data/adb/ap/bin/busybox`) before falling back to stale `ksud` paths.
+  - `CompanionInstaller.applyHyperOsWalletPower(false)`: Restores `/data/adb/xgoogle_double_click_power_key` only if `double_click_power_key` still equals `launch_QAW_wallet` (matching `module/uninstall.sh`).
+  - `module/boot-completed.sh`: Guards `cmd role get-role-holders` on `SDK >= 34` (Android 13 uses `dumpsys role` fallback).
+  - `MainActivity.kt` & `SettingsConnection.java`: Orders LSPosed scope requests strictly after settings commit, prevents permanent suppression of missing `walletnfcrel` scope prompts, and handles parasitic LSPosed 2.x (where `org.lsposed.manager` is absent).
+  - `PowerKeyWalletOption.kt`: Quietly skips absent HyperOS 2+ Settings activity via `findClassIfExists` on HyperOS 1.0.
+  - Rebuilt and synchronized `xgoogle/src/main/assets/xapps-module.zip` (`version=1.0.6.1`, `versionCode=147`) with `module/`.
+- **Automated Regression Tests:**
+  - Added 9-case `tests/xgoogle/WalletPowerHotfixTest.java` and updated `tests/xgoogle/XGoogleFeatureTest.java` to assert against real `WalletPowerPolicy.java` (14/14 automated suites passing).
 
 ---
 
-## 3. Package Verification & SHA-256 Checksums
+## 3. Verified Compatibility & Honest Limitations
 
-All official release artifacts are signed and verified:
+### Live Hardware Verified (Phase 17 QA & Final `1.0.6.1` Pre-Publish Smoke Check — PASS)
+- **Device / ROM:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`), HyperOS 1.0 China (`V816.0.4.0.TGACNXM`), Android 13 (API 33), `arm64-v8a`
+- **Root / Xposed Stack:** APatch `115404` (`FolkPatch`) + Zygisk Next `1.5.2 (864)` + LSPosed `v2.2.1 (7912)` (API 102)
+- **Verified Live (`XApps-1.0.6.1-thyme-a13.apk`, `versionCode=147`, `versionName=1.0.6.1`):**
+  - Safe in-place `adb install -r` upgrade preserved `firstInstallTime`, LSPosed scopes, APatch root grant, and `feature_wallet=true`.
+  - Post-reboot LSPosed log confirmed `XGoogle 1.0.6.1 loaded in system` + all 6 `system_server` & SystemUI Wallet hooks + `walletnfcrel` (`WalletPreviewHooks` & `showOverLockScreen`) with **0 warnings/errors**.
+  - Hardware power-key `sendevent` tests passed across single press (sleep/wake/QuickDraw-close), slow two-press (`634ms` -> 0 launches), double press (`112ms` final `1.0.6.1` smoke check, `145ms` lock screen, `290ms` screen-off, `122ms` post-`force-stop` cold restart -> exact 1x `PresentationModeActivity` `QUICKDRAW` launch, 0 duplicates, 0 `IntentReceiverLeaked`), disabled setting (`double_click_power_key=none` -> 0 launches), lock-screen security intact (`mSecure: true`, `mCanDismissLockScreen: false`, `mTrusted: false`, `mDebugUnlocked: false`, `KeyguardManager#requestDismissKeyguard()` preserved), full reboot persistence, LSPosed reload, and zero regressions in other XGoogle, XSecurity, and XNotify hooks.
 
+### Known Limitations & User Manual Checklist
+- **HyperOS Settings Picker UI (`PowerKeyWalletOption`):** HyperOS's native Settings double-press picker entry remains **HyperOS 2+ only**. On HyperOS 1.0, configure Google Wallet double-press directly via **XApps -> XGoogle -> Lock screen shortcuts -> Google Wallet**.
+- **Manual User Checks (see [`docs/PHASE_17_QA_REPORT.md`](PHASE_17_QA_REPORT.md)):**
+  - Physical unlocked home-screen double-press.
+  - Physical biometric/PIN prompt & live NFC tap-to-pay transaction at a merchant POS terminal.
+  - In-app `feature_wallet` OFF -> ON toggle round-trip in XApps UI.
+
+---
+
+## 4. Package Verification & SHA-256 Checksums
+
+All release artifacts for `v1.0.6-thyme-a13.1` are built cleanly with R8 (`minSdkVersion=33`, `targetSdkVersion=36`, `arm64-v8a`, `applicationId=io.github.leekin2.xapps`, `versionCode=147`, `versionName=1.0.6.1`):
+
+| Artifact | Size (Bytes) | SHA-256 Checksum |
+| :--- | :--- | :--- |
+| **`XApps-1.0.6.1-thyme-a13.apk`** | `9,085,880` (~8.66 MiB) | `276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6` |
+| **`XApps-1.0.6.1-thyme-a13-debug.apk`** | `76,348,336` (~72.81 MiB) | `7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51` |
+| **`XApps-1.0.6.1-thyme-a13.zip`** | `11,333,889` (~10.81 MiB) | `348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F` |
+
+```text
+276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6  XApps-1.0.6.1-thyme-a13.apk
+7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51  XApps-1.0.6.1-thyme-a13-debug.apk
+348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F  XApps-1.0.6.1-thyme-a13.zip
 ```
-D7B9C1679AAF0D5A4DACF1B8F9B353F129CAE1AA9F93AA7D15FA218AB1E57150  XApps-1.0.6-thyme-a13.apk
-D5A05FA753BB4367A498072A256B0086CB73AB4DF2B0C338C37F7AFC7F21ACAA  XApps-1.0.6-thyme-a13.zip
-BDFF61739BC467F70FDE5521BD21D798434155B3592692408EC3614D696C2277  XApps-1.0.6-thyme-a13-debug.apk
-```
 
 ---
 
-## 4. Quality Assurance Summary
+## 5. Upgrade & Rollback Instructions
 
-| Test Category | Test Suites | Test Results | Notes |
-| :--- | :--- | :--- | :--- |
-| **Manifest & Structure** | XML, ZIP, APK structure | **100% PASS** | minSdk 33, arm64-v8a |
-| **Coordinates & Bindings** | Lens, Wallet, ReceiveScreen | **100% PASS** | Dynamic reflection targets verified |
-| **Shell Script Syntax** | `customize.sh`, module scripts | **100% PASS** | Zero syntax errors, POSIX compliant |
-| **Android 13 Guards** | Reflection & API level checks | **100% PASS** | All A15 assumptions guarded |
-| **Hook Validations** | XGoogle, XSecurity, XNotify | **100% PASS** | 32 core hook sets validated |
-| **Static Crash Audit** | Exception signature scanning | **100% PASS** | Zero unhandled reflection exceptions |
-| **Phase 9 Root Audit** | Minimization & Security | **100% PASS** | No root evasion / clean ZIP |
-| **Phase 10 Multi-ROM** | ROM detection & Hook registry | **100% PASS** | 5 generation adapters verified |
-| **Phase 11 Matrix** | 10 ROM/Android combinations | **100% PASS** | Combo 05 certified VERIFIED |
+- **APK-Only Upgrade (from `v1.0.6-thyme-a13`):**  
+  Install `XApps-1.0.6.1-thyme-a13.apk` in place (`adb install -r XApps-1.0.6.1-thyme-a13.apk` — verified identical signing certificate SHA-256 `eafa44fc...`), verify `android`, `com.android.systemui`, and `com.google.android.apps.walletnfcrel` are in LSPosed scope, and **reboot**.
+- **Root Companion Module Upgrade (Magisk / KernelSU / APatch):**  
+  Flash `XApps-1.0.6.1-thyme-a13.zip` directly over your existing `xapps` module and **reboot**.
+- **Uninstall / Rollback:**  
+  Removing the `xapps` module runs `module/uninstall.sh`, restoring `double_click_power_key` (only if still set to `launch_QAW_wallet`) and original power/home key bindings cleanly.
 
 ---
 
-## 5. Upgrade & Migration Instructions
+## 6. Attribution & License
 
-- **Upgrading from upstream XApps (v1.0.0 - 1.0.6):**  
-  Flash `XApps-1.0.6-thyme-a13.zip` directly over your existing installation in KernelSU/APatch/Magisk. All user settings are automatically preserved.
-- **Upgrading from standalone XGoogle / XSecurity / XNotify:**  
-  The module installer automatically detects standalone legacy modules, imports their preferences, and cleanly migrates settings to the unified XApps database.
-- **APK-Only Users:**  
-  Install `XApps-1.0.6-thyme-a13.apk` over your existing APK and reboot to reload the updated DEX in LSPosed.
-
----
-
-## 6. Attribution & Acknowledgments
-
-We extend our sincere gratitude to:
-- **@Leekin2** for creating XApps and establishing the unified Xiaomi customization framework.
-- **@zopulus** (Coogle), **@LuckyPray** (DexKit), **@ReChronoRain** (HyperCeiler), **@StevenWin818** (HyperTrust), **@Howard20181** (HyperPasskey), and **@tiann** (KernelSU) for their foundational open-source contributions.
-- The Xiaomi and LSPosed open-source communities for continuous technical insights and feedback.
+- **Original Project & Upstream Development:** **[@Leekin2](https://github.com/Leekin2)** ([Leekin2/XApps](https://github.com/Leekin2/XApps))
+- **Android 13 Compatibility Port, Multi-ROM Architecture & Wallet Hotfix Modifications:** **[@thuanmazda](https://github.com/thuanmazda)**
+- **License:** Distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [`LICENSE`](../LICENSE), [`NOTICE`](../NOTICE), and [`CREDITS.md`](../CREDITS.md).

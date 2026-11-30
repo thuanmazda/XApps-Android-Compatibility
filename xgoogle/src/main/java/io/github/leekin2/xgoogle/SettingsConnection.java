@@ -18,6 +18,7 @@ final class SettingsConnection {
     /** Scopes added after the first release; LSPosed does not add them to existing installs. */
     private static final String[] LATER_SCOPES = {"com.miui.securitycore", "com.android.camera"};
     private static Context app;
+    private static boolean walletScopeRequestedThisSession;
 
     /** From the application: connect early so missing scopes are offered even without the UI. */
     static synchronized void start(Context context) {
@@ -93,14 +94,55 @@ final class SettingsConnection {
             List<String> scope = value.getScope();
             List<String> missing = new ArrayList<>();
             for (String s : LATER_SCOPES) if (!scope.contains(s)) missing.add(s);
-            if (missing.isEmpty()) return;
-            SharedPreferences prefs = app.getSharedPreferences("xgoogle_scope", Context.MODE_PRIVATE);
-            long version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
-            if (prefs.getLong("asked", 0) == version) return;
-            prefs.edit().putLong("asked", version).apply();
-            value.requestScope(missing, new XposedService.OnScopeEventListener() { });
+            if (!missing.isEmpty()) {
+                SharedPreferences prefs = app.getSharedPreferences("xgoogle_scope", Context.MODE_PRIVATE);
+                long version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
+                if (prefs.getLong("asked", 0) != version) {
+                    value.requestScope(missing, new XposedService.OnScopeEventListener() {
+                        @Override public void onScopeRequestApproved(List<String> approved) {
+                            prefs.edit().putLong("asked", version).apply();
+                        }
+                        @Override public void onScopeRequestFailed(String message) {
+                            Log.w("XGoogle", "Later scope request not approved: " + message);
+                        }
+                    });
+                }
+            }
+            requestMissingWalletScope(value, scope);
         } catch (Throwable t) {
             Log.w("XGoogle", "Scope request failed", t);
+        }
+    }
+
+    /**
+     * Re-checks whether Google Wallet is still missing from LSPosed scope when the Wallet switch
+     * is enabled (e.g., after Google Wallet is reinstalled), without permanently marking asked on denial.
+     */
+    private static void requestMissingWalletScope(XposedService value, List<String> scope) {
+        if (app == null || walletScopeRequestedThisSession) return;
+        try {
+            SharedPreferences remote = value.getRemotePreferences(FeatureConfig.GROUP);
+            boolean walletEnabled = remote.getBoolean(
+                    FeaturePolicy.WALLET, FeaturePolicy.defaultValue(FeaturePolicy.WALLET));
+            if (!walletEnabled || scope.contains(WalletPowerPolicy.WALLET_PACKAGE)) return;
+            try {
+                app.getPackageManager().getPackageInfo(WalletPowerPolicy.WALLET_PACKAGE, 0);
+            } catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) {
+                return;
+            }
+            walletScopeRequestedThisSession = true;
+            value.requestScope(List.of(WalletPowerPolicy.WALLET_PACKAGE), new XposedService.OnScopeEventListener() {
+                @Override public void onScopeRequestApproved(List<String> approved) {
+                    Log.i("XGoogle", "Wallet scope request approved: " + approved);
+                    MainActivity target = activity.get();
+                    if (target != null) target.runOnUiThread(target::onScopeStateUpdated);
+                }
+                @Override public void onScopeRequestFailed(String message) {
+                    Log.w("XGoogle", "Wallet scope request not approved: " + message);
+                }
+            });
+        } catch (Throwable t) {
+            Log.w("XGoogle", "Wallet scope re-check failed", t);
         }
     }
 
@@ -168,6 +210,10 @@ final class SettingsConnection {
 
     static synchronized List<String> currentScope() {
         return service == null ? null : service.getScope();
+    }
+
+    static synchronized XposedService currentService() {
+        return service;
     }
 
     private SettingsConnection() { }

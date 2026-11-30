@@ -29,8 +29,13 @@ if pm path com.google.android.projection.gearhead > /dev/null 2>&1; then
     /system/bin/sh "$MODDIR/systemize-aa.sh" "$MODDIR" > /dev/null 2>&1
     # The CN ROM never assigns the car projection role by itself.
     role=android.app.role.SYSTEM_AUTOMOTIVE_PROJECTION
-    cmd role get-role-holders --user 0 "$role" | grep -q gearhead ||
-        cmd role add-role-holder --user 0 "$role" com.google.android.projection.gearhead 0
+    if [ "$(getprop ro.build.version.sdk)" -ge 34 ] 2>/dev/null; then
+        cmd role get-role-holders --user 0 "$role" | grep -q gearhead ||
+            cmd role add-role-holder --user 0 "$role" com.google.android.projection.gearhead 0
+    else
+        dumpsys role 2>/dev/null | grep -A 3 "$role" | grep -q gearhead ||
+            cmd role add-role-holder --user 0 "$role" com.google.android.projection.gearhead 0
+    fi
 fi
 # Google's permissions, and HyperOS's own permission prompts for Google apps.
 /system/bin/sh "$MODDIR/grant-google.sh" > /dev/null 2>&1

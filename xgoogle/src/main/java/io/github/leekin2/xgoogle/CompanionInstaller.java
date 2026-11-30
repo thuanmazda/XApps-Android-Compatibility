@@ -55,15 +55,34 @@ public final class CompanionInstaller {
         }
         throw new java.io.IOException("Bundled companion version missing");
     }
+    static String moduleInstallCommand(String quotedZip) {
+        // Check active root manager via su -v before probing paths so stale leftover binaries
+        // (e.g. an inactive ksud on an APatch device) do not hijack module installation.
+        return "install_mod() { "
+                + "su_ver=$(su -v 2>/dev/null || true); "
+                + "case \"$su_ver\" in "
+                + "*APatch*|*FolkPatch*) "
+                + "if [ -x /data/adb/apd ]; then /data/adb/apd module install \"$1\"; return $?; fi; "
+                + "if command -v apd >/dev/null 2>&1; then apd module install \"$1\"; return $?; fi ;; "
+                + "*KernelSU*|*KSU*|*SukiSU*) "
+                + "if [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud module install \"$1\"; return $?; fi; "
+                + "if [ -x /data/adb/ksud ]; then /data/adb/ksud module install \"$1\"; return $?; fi; "
+                + "if command -v ksud >/dev/null 2>&1; then ksud module install \"$1\"; return $?; fi ;; "
+                + "*MAGISK*|*Magisk*) "
+                + "if command -v magisk >/dev/null 2>&1; then magisk --install-module \"$1\"; return $?; fi ;; "
+                + "esac; "
+                + "if [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud module install \"$1\"; "
+                + "elif [ -x /data/adb/ksud ]; then /data/adb/ksud module install \"$1\"; "
+                + "elif [ -x /data/adb/apd ]; then /data/adb/apd module install \"$1\"; "
+                + "else magisk --install-module \"$1\"; fi; "
+                + "}; install_mod " + quotedZip;
+    }
+
     public static void install(Context context) throws Exception {
         Path zip=context.getCacheDir().toPath().resolve(ASSET);
         try (InputStream source=context.getAssets().open(ASSET)) { Files.copy(source,zip,java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
         String quoted="'"+zip.toString().replace("'","'\\''")+"'";
-        // Some KernelSU-Next / SukiSU builds keep ksud at /data/adb/ksud.
-        run("if [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud module install "+quoted+"; "
-                +"elif [ -x /data/adb/ksud ]; then /data/adb/ksud module install "+quoted+"; "
-                +"elif [ -x /data/adb/apd ]; then /data/adb/apd module install "+quoted+"; "
-                +"else magisk --install-module "+quoted+"; fi",120);
+        run(moduleInstallCommand(quoted),120);
         // Grant the Google apps their permissions now rather than at the next boot. The module
         // waits in modules_update until then; a failure here must not fail the install.
         try {
@@ -77,14 +96,26 @@ public final class CompanionInstaller {
      * HyperOS: point the native double-press-power function at the default wallet
      * (launch_QAW_wallet), remembering the previous choice so turning it off restores it.
      */
+    static String walletPowerCommand(boolean enabled) {
+        String saved = "/data/adb/xgoogle_double_click_power_key";
+        String key = WalletPowerPolicy.HYPEROS_DOUBLE_CLICK_SETTING;
+        String action = WalletPowerPolicy.HYPEROS_ACTION;
+        if (enabled) {
+            return "cur=$(settings get system " + key + "); "
+                    + "[ \"$cur\" = " + action + " ] || echo \"$cur\" > " + saved + " && "
+                    + "settings put system " + key + " " + action;
+        }
+        // Only restore the backup if double_click_power_key still holds launch_QAW_wallet
+        // (matching module/uninstall.sh), so a later manual choice by the user is preserved.
+        return "cur=$(settings get system " + key + "); "
+                + "if [ \"$cur\" = " + action + " ]; then "
+                + "prev=$(cat " + saved + " 2>/dev/null); [ -n \"$prev\" ] && [ \"$prev\" != null ] || prev=none; "
+                + "settings put system " + key + " \"$prev\" && rm -f " + saved + "; "
+                + "else rm -f " + saved + "; fi";
+    }
+
     public static void applyHyperOsWalletPower(boolean enabled) throws Exception {
-        String saved="/data/adb/xgoogle_double_click_power_key";
-        if (enabled) run("cur=$(settings get system double_click_power_key); "
-                +"[ \"$cur\" = launch_QAW_wallet ] || echo \"$cur\" > "+saved+" && "
-                +"settings put system double_click_power_key launch_QAW_wallet",20);
-        // Keep the saved choice until it is really back in place.
-        else run("prev=$(cat "+saved+" 2>/dev/null); [ -n \"$prev\" ] && [ \"$prev\" != null ] || prev=none; "
-                +"settings put system double_click_power_key \"$prev\" && rm -f "+saved,20);
+        run(walletPowerCommand(enabled), 20);
     }
     /**
      * HyperOS: the companion routes the nav-handle long press to Google on every boot. While

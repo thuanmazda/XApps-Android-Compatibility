@@ -180,6 +180,7 @@ class Texts internal constructor(private val resources: Resources) {
     val supportSummary = resources.getString(R.string.support_summary)
     val errSupport = resources.getString(R.string.err_support)
     val errLsposed = resources.getString(R.string.err_lsposed)
+    val errLsposedParasitic = resources.getString(R.string.err_lsposed_parasitic)
     val restoreBackup = resources.getString(R.string.restore_backup)
     val restoreBackupSummary = resources.getString(R.string.restore_backup_summary)
     val restoreInstallTitle = resources.getString(R.string.restore_install_title)

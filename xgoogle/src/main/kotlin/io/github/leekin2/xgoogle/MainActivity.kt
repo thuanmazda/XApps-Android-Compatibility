@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private val liveKeys = setOf(FeaturePolicy.CIRCLE_VIBRATE, FeaturePolicy.HEY_GOOGLE,
         FeaturePolicy.CIRCLE_LONG_PRESS, FeaturePolicy.CIRCLE_SIDE_HOLD, FeaturePolicy.CIRCLE_DOUBLE_TAP, FeaturePolicy.POWER_KEY)
     private val savingKeys = mutableSetOf<String>()
+    private val askedScopesThisSession = mutableSetOf<String>()
     private var preferences: SharedPreferences? = null
     private var companionCheckedThisResume = false
     private var companionCheckedAt: Long? = null
@@ -75,7 +76,14 @@ class MainActivity : ComponentActivity() {
         companionCheckedThisResume = false
         state = state.copy(assistant = readAssistant(), iconHidden = iconHidden())
         refreshScopes()
+        if (state.features[FeaturePolicy.WALLET] == true) {
+            SettingsConnection.currentService()?.let(::requestMissingScope)
+        }
         if (preferences != null && usesCompanion()) checkCompanion(false)
+    }
+
+    fun onScopeStateUpdated() {
+        if (!isDestroyed) refreshScopes()
     }
 
     override fun onDestroy() {
@@ -104,19 +112,43 @@ class MainActivity : ComponentActivity() {
     private fun requestMissingScope(service: XposedService) {
         runCatching {
             val scope = service.scope.toSet()
+            val walletEnabled = state.features[FeaturePolicy.WALLET] == true
             val declared = javaClass.classLoader!!.getResourceAsStream("META-INF/xposed/scope.list")
                 .bufferedReader().readLines().map(String::trim)
-                .plus(if (state.features[FeaturePolicy.WALLET] == true) listOf(WalletPowerPolicy.WALLET_PACKAGE) else emptyList())
+                .plus(if (walletEnabled) listOf(WalletPowerPolicy.WALLET_PACKAGE) else emptyList())
             val missing = declared.filter { it.isNotEmpty() && it != "system" && it !in scope }
                 .filter { it != "com.android.camera" || state.features[FeaturePolicy.CAMERA_LENS] == true }
                 .mapNotNull { name ->
                     val installed = runCatching { packageManager.getPackageInfo(name, 0).firstInstallTime }.getOrNull()
-                    installed?.let { name to "scope_asked_${name}_$it" }
+                    installed?.let { Triple(name, "${name}_$it", "scope_asked_${name}_$it") }
                 }
-                .filterNot { (_, asked) -> uiPreferences.getBoolean(asked, false) }
+                .filterNot { (name, sessionKey, asked) ->
+                    if (sessionKey in askedScopesThisSession) return@filterNot true
+                    // When Wallet is enabled and missing from scope (e.g. after reinstall), never let
+                    // an unapproved or stale scope_asked flag permanently suppress prompting.
+                    if (name == WalletPowerPolicy.WALLET_PACKAGE && walletEnabled) {
+                        if (uiPreferences.contains(asked)) uiPreferences.edit().remove(asked).apply()
+                        false
+                    } else {
+                        uiPreferences.getBoolean(asked, false)
+                    }
+                }
             if (missing.isEmpty()) return
-            uiPreferences.edit().apply { missing.forEach { (_, asked) -> putBoolean(asked, true) } }.apply()
-            service.requestScope(missing.map { it.first }, object : XposedService.OnScopeEventListener {})
+            missing.forEach { (_, sessionKey, _) -> askedScopesThisSession.add(sessionKey) }
+            service.requestScope(missing.map { it.first }, object : XposedService.OnScopeEventListener {
+                override fun onScopeRequestApproved(approved: MutableList<String>) {
+                    val editor = uiPreferences.edit()
+                    missing.filter { (name, _, _) ->
+                        name in approved && name != WalletPowerPolicy.WALLET_PACKAGE
+                    }.forEach { (_, _, asked) -> editor.putBoolean(asked, true) }
+                    editor.apply()
+                    runOnUiThread { if (!isDestroyed) refreshScopes() }
+                }
+
+                override fun onScopeRequestFailed(message: String) {
+                    android.util.Log.w("XGoogle", "Missing scope request not approved: $message")
+                }
+            })
         }
     }
 
@@ -162,10 +194,10 @@ class MainActivity : ComponentActivity() {
         if (state.busy || preferences == null || key in savingKeys) return
         if (key == FeaturePolicy.HEY_GOOGLE && enabled) checkCompanion(true)
         else saveSetting(key, enabled)
-        // On HyperOS the navigation handle and live translate reach Google through the companion.
-        if (enabled && key in COMPANION_FEATURES && state.companion == CompanionState.MISSING && SystemCompatibility.isHyperOs())
-            showDialog(DialogKind.COMPANION_OFFER)
-        if (enabled) SettingsConnection.requestScopes(this, key) { result ->
+    }
+
+    private fun requestFeatureScopes(key: String) {
+        SettingsConnection.requestScopes(this, key) { result ->
             if (isDestroyed) return@requestScopes
             refreshScopes()
             when (result) {
@@ -216,6 +248,10 @@ class MainActivity : ComponentActivity() {
                     cacheFeatures(state.features)
                     if (key == FeaturePolicy.TIMELINE && !enabled) SettingsConnection.dropIntegrityScopes(null, false)
                     refreshScopes()
+                    // On HyperOS the navigation handle and live translate reach Google through the companion.
+                    if (enabled && key in COMPANION_FEATURES && state.companion == CompanionState.MISSING && hyperOs)
+                        showDialog(DialogKind.COMPANION_OFFER)
+                    if (enabled) requestFeatureScopes(key)
                     // Most hooks are put in place as their app starts (Wallet's too); the vibration
                     // switch is read live, and Hey Google has its own install dialog.
                     if (key !in liveKeys) android.widget.Toast.makeText(this, t.restartHint, android.widget.Toast.LENGTH_LONG).show()
@@ -291,6 +327,7 @@ class MainActivity : ComponentActivity() {
                 syncPreferences()
                 result.onSuccess {
                     state = state.copy(companion = CompanionState.PENDING)
+                    if (enableHeyGoogle) requestFeatureScopes(FeaturePolicy.HEY_GOOGLE)
                     showDialog(if (enableHeyGoogle) DialogKind.INSTALLED else DialogKind.COMPANION_DONE)
                 }.onFailure {
                     state = state.copy(companion = CompanionState.UNKNOWN)
@@ -369,12 +406,28 @@ class MainActivity : ComponentActivity() {
             showDialog(DialogKind.COMPANION_UPDATE)
             return
         }
+        val managerPackage = "org.lsposed.manager"
+        val managerInstalled = runCatching { packageManager.getPackageInfo(managerPackage, 0) }.isSuccess
+        if (!managerInstalled) {
+            if (state.connected && state.missingScopes.isNotEmpty()) {
+                SettingsConnection.currentService()?.let { service ->
+                    askedScopesThisSession.clear()
+                    requestMissingScope(service)
+                }
+            }
+            error(if (state.connected) texts.errLsposedParasitic else texts.errLsposed)
+            return
+        }
         val user = android.os.Process.myUid() / 100000
-        val module = Intent(Intent.ACTION_MAIN).setComponent(ComponentName("org.lsposed.manager", "org.lsposed.manager.ui.activity.MainActivity"))
+        val module = Intent(Intent.ACTION_MAIN).setComponent(ComponentName(managerPackage, "org.lsposed.manager.ui.activity.MainActivity"))
             .setData(Uri.parse("module://$packageName:$user"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         runCatching { startActivity(module) }
-            .recoverCatching { startActivity(packageManager.getLaunchIntentForPackage("org.lsposed.manager")!!) }
+            .recoverCatching {
+                val launch = packageManager.getLaunchIntentForPackage(managerPackage)
+                    ?: throw IllegalStateException("LSPosed launch intent unavailable")
+                startActivity(launch)
+            }
             .onFailure { error(texts.errLsposed) }
     }
 
