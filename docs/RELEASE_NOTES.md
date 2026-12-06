@@ -1,7 +1,7 @@
-# Release Notes: XApps 1.0.8.1 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port (`v1.0.8.1-thyme-a13`)
+# Release Notes: XApps 1.0.8.2 — Stock HyperOS Signal & 4G/5G Icons + Upstream 1.0.8 (`v1.0.8.2-thyme-a13`)
 
-**Release Title:** `XApps 1.0.8.1 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port`
-**Release Tag:** `v1.0.8.1-thyme-a13` (`versionName=1.0.8.1`, `versionCode=149`)
+**Release Title:** `XApps 1.0.8.2 — Stock HyperOS Signal & 4G/5G Icons + Upstream 1.0.8`
+**Release Tag:** `v1.0.8.2-thyme-a13` (`versionName=1.0.8.2`, `versionCode=150`)
 **Original Upstream:** [Leekin2/XApps](https://github.com/Leekin2/XApps) (`1.0.8`, commit `3a965b8`)
 **Original Creator & Upstream Development:** [@Leekin2](https://github.com/Leekin2)
 **Android 13 Port, Merge & Compatibility Modifications:** [@thuanmazda](https://github.com/thuanmazda)
@@ -12,7 +12,13 @@
 
 ## 1. Executive Summary
 
-`v1.0.8.1-thyme-a13` (`1.0.8.1`, `versionCode=149`) merges all upstream **XApps 1.0.7 + 1.0.8** (`3a965b8`) features into `android13-port` while preserving **100%** of our Android 13 / Xiaomi Mi 10S (`thyme`) HyperOS 1.0 China adaptations and `1.0.6.1`/`1.0.6.2` hotfixes, and resolves all **7 Android 13 (API 33) runtime incompatibilities** introduced by upstream 1.0.7/1.0.8.
+`v1.0.8.2-thyme-a13` (`1.0.8.2`, `versionCode=150`) builds on the clean `1.0.8.1` upstream `1.0.8` merge by integrating **stock HyperOS status bar signal bar & 4G/5G icon restoration** directly into XSecurity's **Global VoLTE / VoNR icons** (`Features.IMS_ICONS`) switch — bypassing third-party MIUI/HyperOS theme overrides strictly for mobile signal bars and 4G/5G data icons across all launchers while keeping every other applied theme element intact.
+
+### What's New in `1.0.8.2`
+- **Stock HyperOS Signal Bars & 4G/5G Icons (`ImsIconHooks` + `NetworkHookPolicy`):**
+  - Hooks `android.content.res.MiuiResourcesImpl` (`loadOverlayDrawable`, `getThemeFile`, `getThemeInt`) inside `com.android.systemui` when **Global VoLTE / VoNR icons** is enabled.
+  - Restores stock HyperOS drawables (`stat_sys_signal_0..5*`, `stat_sys_signal_null`, `stat_sys_signal_*_left/right`, `signal_5g*`, `signal_4g*`, `ic_4g_*`, `ic_5g_*`, `ic_lte_*`, `stat_sys_data_connected_*`) and layout values (`statusbar_signal_size`, `config_show_data_type_left_single`).
+  - Preserves applied theme Wi-Fi, Bluetooth, hotspot, battery, flight mode, colors, control center, and launcher icons across all launchers and both China and Global HyperOS builds.
 
 ---
 
@@ -46,37 +52,37 @@
 
 ## 4. Verification Status & Honest Compatibility Notes
 
-- **Build & Static Lint (`1.0.8.1`, `vc=149`):** Clean Gradle `:app:assembleMi10sAndroid13Release`, `:app:assembleMi10sAndroid13Debug`, and `:app:lintVitalMi10sAndroid13Release` succeeded (`BUILD SUCCESSFUL`).
-- **Automated Regression Suite (`tests/run_automated_tests.py`):** **15/15 suites PASS** in both full and `--skip-packaged` modes (including `IconServerTest`, `ReceiveScreenBindingTest`, `MapsLocationHotfixTest`, `WalletPowerHotfixTest`, `XSecurityNetworkHotfixTest`, Phase 7/9/10/11 audits, and static API 33 guards).
-- **On-Device Mi 10S (`thyme`, HyperOS 1.0 China, API 33) Live QA:** Prior `1.0.6.1`/`1.0.6.2` baseline hooks are live-verified on Mi 10S; Mi 10S (`5e4b5f4d`) was offline over ADB during `1.0.8.1` release publication, so all 7 upstream API 33 fixes were verified via clean R8 build, `lintVital`, static bytecode/SDK checks, and the 15-suite automated regression suite (`system_server` hooks such as `CorePatchHooks` and `FlagSecureHooks` take effect after flashing and rebooting).
+- **Build & Static Lint (`1.0.8.2`, `vc=150`):** Clean Gradle `:app:assembleMi10sAndroid13Release`, `:app:assembleMi10sAndroid13Debug`, and `:app:lintVitalMi10sAndroid13Release` succeeded (`BUILD SUCCESSFUL`).
+- **Automated Regression Suite (`tests/run_automated_tests.py`):** **15/15 suites PASS** (including `XSecurityNetworkHotfixTest` `testStockSignalAndDataThemePolicy()`).
+- **On-Device Mi 10S (`5e4b5f4d`, HyperOS 1.0 China, API 33) Live Verification:** Installed `XApps-1.0.8.2-thyme-a13.apk` (`vc=150`) in place and restarted `com.android.systemui`: **0 crashes** (`logcat -d -b crash` empty), `IMS icons: stock HyperOS signal & 4G/5G theme override ready`, live drawable bypass (`restored stock HyperOS signal/4G/5G drawable (stat_sys_signal_3)`), `showMobileDataTypeSingle=false`, and `app:id/mobile_volte` VISIBLE on both SIM 1 (Viettel 4G) and SIM 2 (Vinaphone 5G). `system_server` hooks (`CorePatchHooks`, `FlagSecureHooks`, power double-press) activate on next reboot.
 - **API / ROM-Dependent Upstream Features:** Hardware DSP Hey Google (`trusted_hotword_dsp`), Qualcomm GPP live Super Resolution (`sync-gpp-games.sh`), Passkey CredentialManager, and newer HyperOS 2–4 AOD/Super Island/Settings targets self-gate cleanly on unsupported hardware or Android 13 without crashing host apps.
 
 ---
 
 ## 5. Package Verification & SHA-256 Checksums
 
-All release artifacts for `v1.0.8.1-thyme-a13` are built cleanly with R8 (`minSdkVersion=33`, `targetSdkVersion=36`, `compileSdkVersion=37`, `arm64-v8a`, `applicationId=io.github.leekin2.xapps`, `versionCode=149`, `versionName=1.0.8.1`):
+All release artifacts for `v1.0.8.2-thyme-a13` are built cleanly with R8 (`minSdkVersion=33`, `targetSdkVersion=36`, `compileSdkVersion=37`, `arm64-v8a`, `applicationId=io.github.leekin2.xapps`, `versionCode=150`, `versionName=1.0.8.2`):
 
 | Artifact | Size (Bytes) | SHA-256 Checksum |
 | :--- | :--- | :--- |
-| **`XApps-1.0.8.1-thyme-a13.apk`** | `9,530,636` (~9.09 MiB) | `E671B462287A4E8A34B808C115A158CB4897CFB1E8EC1A02CD6D163E3740E6B2` |
-| **`XApps-1.0.8.1-thyme-a13-debug.apk`** | `77,235,811` (~73.66 MiB) | `5AFBEEEB74E4F68B9EBF04E14487F4784B99E19BA439DB4F05FC45FFB654AEBA` |
-| **`XApps-1.0.8.1-thyme-a13.zip`** | `11,567,159` (~11.03 MiB) | `AE75CDEEBA4170A35A3CDE80C1AD7A0BE13B958C8562A3278314CC453FF6A299` |
+| **`XApps-1.0.8.2-thyme-a13.apk`** | `9,614,708` (~9.17 MiB) | `EE3B8A6CF9A727F7742BED0E1A0D666291F9516C80FD324AF364CA1A69A652D0` |
+| **`XApps-1.0.8.2-thyme-a13-debug.apk`** | `77,336,095` (~73.75 MiB) | `A1AF1BF954C81FCC089BF099DA1DCA186B2D6FB4A51014AC5E0DEDF64EA6D38E` |
+| **`XApps-1.0.8.2-thyme-a13.zip`** | `11,653,102` (~11.11 MiB) | `1067856FA2306615D26A333F3AB5877F22BA117D16B8FB5F75195F6E343CF39D` |
 
 ```text
-E671B462287A4E8A34B808C115A158CB4897CFB1E8EC1A02CD6D163E3740E6B2  XApps-1.0.8.1-thyme-a13.apk
-5AFBEEEB74E4F68B9EBF04E14487F4784B99E19BA439DB4F05FC45FFB654AEBA  XApps-1.0.8.1-thyme-a13-debug.apk
-AE75CDEEBA4170A35A3CDE80C1AD7A0BE13B958C8562A3278314CC453FF6A299  XApps-1.0.8.1-thyme-a13.zip
+EE3B8A6CF9A727F7742BED0E1A0D666291F9516C80FD324AF364CA1A69A652D0  XApps-1.0.8.2-thyme-a13.apk
+A1AF1BF954C81FCC089BF099DA1DCA186B2D6FB4A51014AC5E0DEDF64EA6D38E  XApps-1.0.8.2-thyme-a13-debug.apk
+1067856FA2306615D26A333F3AB5877F22BA117D16B8FB5F75195F6E343CF39D  XApps-1.0.8.2-thyme-a13.zip
 ```
 
 ---
 
 ## 6. Upgrade & Rollback Instructions
 
-- **APK-Only Upgrade (from `v1.0.6-thyme-a13*`):**
-  Install `XApps-1.0.8.1-thyme-a13.apk` in place (`adb install -r XApps-1.0.8.1-thyme-a13.apk`), verify scopes in LSPosed, and **reboot**.
+- **APK-Only Upgrade (from `v1.0.6-thyme-a13*` / `v1.0.8.1-thyme-a13`):**
+  Install `XApps-1.0.8.2-thyme-a13.apk` in place (`adb install -r XApps-1.0.8.2-thyme-a13.apk`), verify scopes in LSPosed, and **reboot**.
 - **Root Companion Module Upgrade (Magisk / KernelSU / APatch):**
-  Flash `XApps-1.0.8.1-thyme-a13.zip` directly over your existing `xapps` module and **reboot**.
+  Flash `XApps-1.0.8.2-thyme-a13.zip` directly over your existing `xapps` module and **reboot**.
 - **Uninstall / Rollback:**
   Removing the `xapps` module runs `module/uninstall.sh`, restoring backed-up keys cleanly.
 

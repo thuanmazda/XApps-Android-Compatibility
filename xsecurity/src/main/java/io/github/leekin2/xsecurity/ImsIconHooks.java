@@ -3,6 +3,7 @@ package io.github.leekin2.xsecurity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.util.SparseArray;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
 import java.lang.reflect.Constructor;
@@ -10,6 +11,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Global-ROM VoLTE / VoNR status bar icons on a China HyperOS build.
@@ -35,6 +38,8 @@ final class ImsIconHooks {
 
     void install() {
         if (!Features.enabled(Features.IMS_ICONS)) return;
+        try { hookStockSignalTheme(); }
+        catch (Throwable failure) { hooks.error("IMS icons: stock signal theme override unavailable", failure); }
         try {
             if (isInternationalBuild(loader)) {
                 hooks.info("IMS icons: global build, nothing to change");
@@ -282,6 +287,106 @@ final class ImsIconHooks {
             });
         }
         hooks.info("IMS icons: legacy (API 33) global VoLTE visibility ready");
+    }
+
+    /**
+     * Bypasses third-party MIUI/HyperOS theme overrides for SystemUI mobile signal bars and 4G/5G
+     * data icons while preserving all other applied theme elements across every launcher.
+     */
+    private void hookStockSignalTheme() throws Exception {
+        Class<?> implCls = Class.forName("android.content.res.MiuiResourcesImpl", false, loader);
+        Field pkgField = optionalField(implCls, "mPackageName");
+        AtomicBoolean loggedFirstBypass = new AtomicBoolean(false);
+
+        Method loadOverlayDrawable = null;
+        for (Method m : implCls.getDeclaredMethods()) {
+            if ("loadOverlayDrawable".equals(m.getName())) {
+                Class<?>[] params = m.getParameterTypes();
+                if (params.length == 3 && params[1] == TypedValue.class && params[2] == int.class) {
+                    loadOverlayDrawable = m;
+                    break;
+                }
+            }
+        }
+        if (loadOverlayDrawable != null) {
+            hooks.install(loadOverlayDrawable, chain -> {
+                if (!isSystemUiResources(pkgField, chain.getThisObject())) return chain.proceed();
+                Object wrapper = chain.getArg(0);
+                TypedValue tv = (TypedValue) chain.getArg(1);
+                int id = (Integer) chain.getArg(2);
+                String entryName = tv != null ? NetworkHookPolicy.extractResourceEntryName(tv.string) : null;
+                if (entryName == null && wrapper instanceof Resources res && id != 0) {
+                    try { entryName = res.getResourceEntryName(id); }
+                    catch (Throwable ignored) { }
+                }
+                if (NetworkHookPolicy.isStockSignalOrDataDrawable(entryName)) {
+                    if (loggedFirstBypass.compareAndSet(false, true)) {
+                        hooks.info("IMS icons: restored stock HyperOS signal/4G/5G drawable (" + entryName + ")");
+                    }
+                    return null;
+                }
+                return chain.proceed();
+            });
+        }
+
+        try {
+            Class<?> optionCls = Class.forName("android.content.res.MiuiResources$ThemeFileInfoOption", false, loader);
+            Method getThemeFile = implCls.getDeclaredMethod("getThemeFile", optionCls);
+            Field pathField = field(optionCls, "inResourcePath");
+            hooks.install(getThemeFile, chain -> {
+                if (!isSystemUiResources(pkgField, chain.getThisObject())) return chain.proceed();
+                Object option = chain.getArg(0);
+                String entryName = option == null ? null
+                        : NetworkHookPolicy.extractResourceEntryName((CharSequence) pathField.get(option));
+                if (NetworkHookPolicy.isStockSignalOrDataDrawable(entryName)) {
+                    return Boolean.FALSE;
+                }
+                return chain.proceed();
+            });
+        } catch (ReflectiveOperationException ignored) { }
+
+        try {
+            Method getThemeInt = implCls.getDeclaredMethod("getThemeInt", int.class);
+            Method getEntryName = findMethod(implCls, "getResourceEntryName", int.class);
+            ConcurrentHashMap<Integer, Boolean> valueCache = new ConcurrentHashMap<>();
+            hooks.install(getThemeInt, chain -> {
+                if (!isSystemUiResources(pkgField, chain.getThisObject())) return chain.proceed();
+                int id = (Integer) chain.getArg(0);
+                Object self = chain.getThisObject();
+                Boolean match = valueCache.computeIfAbsent(id, resId -> {
+                    try {
+                        String name = (String) getEntryName.invoke(self, resId);
+                        return NetworkHookPolicy.isStockSignalOrDataThemeValue(name);
+                    } catch (Throwable ignored) {
+                        return Boolean.FALSE;
+                    }
+                });
+                return Boolean.TRUE.equals(match) ? null : chain.proceed();
+            });
+        } catch (ReflectiveOperationException ignored) { }
+
+        hooks.info("IMS icons: stock HyperOS signal & 4G/5G theme override ready");
+    }
+
+    private static boolean isSystemUiResources(Field pkgField, Object impl) {
+        if (pkgField == null || impl == null) return true;
+        try {
+            Object pkg = pkgField.get(impl);
+            return pkg == null || PKG.equals(pkg);
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static Method findMethod(Class<?> owner, String name, Class<?>... params) throws NoSuchMethodException {
+        for (Class<?> cur = owner; cur != null; cur = cur.getSuperclass()) {
+            try {
+                Method m = cur.getDeclaredMethod(name, params);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException ignored) { }
+        }
+        throw new NoSuchMethodException(owner.getName() + "." + name);
     }
 
     private static void applyLegacyGlobalVisibility(ImageView smallRoaming, ImageView smallHd,

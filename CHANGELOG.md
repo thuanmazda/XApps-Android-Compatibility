@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.8.2-thyme-a13 — Stock HyperOS Signal & 4G/5G Icon Restoration — by @thuanmazda
+
+**Release Tag:** `v1.0.8.2-thyme-a13` (`versionName=1.0.8.2`, `versionCode=150`)
+**Upstream Base:** `Leekin2/XApps` `1.0.8` (`3a965b8`) merged into `android13-port`
+**Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China (`V816.0.4.0.TGACNXM`), Android 13 (API 33), `arm64-v8a`, APatch + Zygisk Next + LSPosed 2.x (API 102)
+
+### Changes & Live Verification
+- **XSecurity — Stock HyperOS Signal Bars & 4G/5G Icons (`ImsIconHooks` + `NetworkHookPolicy`):**
+  - Integrated directly into XSecurity's existing **Global VoLTE / VoNR icons** (`Features.IMS_ICONS`) switch (no extra toggle needed).
+  - Hooks SystemUI's `MiuiResourcesImpl` (`loadOverlayDrawable`, `getThemeFile`, `getThemeInt`) to bypass third-party MIUI/HyperOS theme overrides strictly for mobile signal bar drawables (`stat_sys_signal_0..5*`, `stat_sys_signal_null`, `stat_sys_signal_*_left/right`), 4G/5G/mobile data type icons (`signal_5g*`, `signal_4g*`, `ic_4g_*`, `ic_5g_*`, `ic_lte_*`, `stat_sys_data_connected_*`), and signal/data layout values (`statusbar_signal_size`, `config_show_data_type_left_single`).
+  - Preserves all other applied theme elements (Wi-Fi, Bluetooth, hotspot, battery, flight mode, colors, control center, lock screen, icons) across **every launcher** and both China and Global HyperOS builds.
+- **Unit & Regression Tests:** Added `testStockSignalAndDataThemePolicy()` to `XSecurityNetworkHotfixTest`; full `tests/run_automated_tests.py` passes **15/15**.
+- **Live On-Device Verification (Mi 10S `5e4b5f4d`, HyperOS 1.0 API 33):** Verified `1.0.8.2` (`vc=150`) in-place upgrade with **0 crashes**, `IMS icons: stock HyperOS signal & 4G/5G theme override ready`, live drawable bypass (`restored stock HyperOS signal/4G/5G drawable (stat_sys_signal_3)`), `showMobileDataTypeSingle=false`, and `app:id/mobile_volte` VISIBLE on both SIM 1 (Viettel 4G) and SIM 2 (Vinaphone 5G).
+
+---
+
 ## 1.0.8.1-thyme-a13 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port — by @thuanmazda
 
 **Release Tag:** `v1.0.8.1-thyme-a13` (`versionName=1.0.8.1`, `versionCode=149`)

@@ -30,7 +30,7 @@ internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (la
     AppLanguage.TR -> mapOf(
         OPEN_KITS to Line("Kitleri düzenle", "Kit ekleyin, kaldırın, sıralayın; AOD'de ve bildirim varken nasıl görüneceğini seçin"),
         F.SIM_MENUS to Line("SIM ayarları: VoLTE ve Wi-Fi araması menüleri", "SIM kartı ayarlarında Xiaomi’nin kendi “VoLTE kullan” anahtarını ve Wi-Fi araması ağ tercihini (Wi-Fi tercih edilir) gösterir; yeniden başlatınca kaybolmaz. LSPosed’de Telefon (com.android.phone) kapsamını seçip telefonu yeniden başlatın"),
-        F.IMS_ICONS to Line("Global VoLTE / VoNR simgeleri", "Çin ROM’da durum çubuğunda global ROM’daki gibi orijinal Vo LTE / Vo NR simgesini gösterir. Simge yalnızca gerçek IMS kaydı varken görünür. LSPosed’de Sistem Arayüzü kapsamını seçip Sistem Arayüzünü yeniden başlatın"),
+        F.IMS_ICONS to Line("Global VoLTE / VoNR simgeleri", "Çin ROM’da durum çubuğunda global ROM’daki gibi orijinal Vo LTE / Vo NR simgesini gösterir ve üçüncü taraf temalarda bile sinyal çubukları ile 4G/5G simgelerini stok HyperOS görünümüne döndürür (diğer tema öğeleri korunur). LSPosed’de Sistem Arayüzü kapsamını seçip Sistem Arayüzünü yeniden başlatın"),
         F.CLIPBOARD_WHITELIST to Line("Arka planda pano okuma (beyaz liste)", "Yalnızca seçtiğiniz uygulamalar arka planda panoyu okuyabilir; diğerleri normal kuralda kalır. System Framework kapsamı ve yeniden başlatma gerekir"),
         PICK_CLIPBOARD to Line("Uygulamaları seç", "Panoyu arka planda okuyabilecek uygulamalar"),
         PICK_CHARGE_LIMIT to Line("Şarjı durdur", "Pil koruması ve akıllı şarj bu seviyede durur"),
@@ -57,7 +57,7 @@ internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (la
     AppLanguage.EN -> mapOf(
         OPEN_KITS to Line("Edit kits", "Add, remove and order the kits; choose how they show on the AOD and with notifications"),
         F.SIM_MENUS to Line("SIM settings: VoLTE and Wi-Fi calling menus", "Shows Xiaomi’s own “Use VoLTE” switch and the Wi-Fi calling network preference on the SIM card settings page, and keeps them after a restart. Select Phone (com.android.phone) scope in LSPosed and reboot"),
-        F.IMS_ICONS to Line("Global VoLTE / VoNR icons", "Shows the global ROM’s original Vo LTE / Vo NR status bar icon on a China ROM. It appears only while IMS is really registered. Select System UI scope in LSPosed and restart System UI"),
+        F.IMS_ICONS to Line("Global VoLTE / VoNR icons", "Shows the global ROM’s original Vo LTE / Vo NR status bar icon on a China ROM, and restores stock HyperOS signal bars and 4G/5G icons across applied themes and all launchers while keeping the rest of the theme untouched. Select System UI scope in LSPosed and restart System UI"),
         F.CLIPBOARD_WHITELIST to Line("Background clipboard read (allow list)", "Only the apps you pick can read the clipboard in the background; all others keep the normal rule. Requires System Framework scope and reboot"),
         PICK_CLIPBOARD to Line("Choose apps", "Apps that may read the clipboard in the background"),
         PICK_CHARGE_LIMIT to Line("Stop charging at", "Battery protection and smart charging stop at this level"),
@@ -84,7 +84,7 @@ internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (la
     AppLanguage.RU -> mapOf(
         OPEN_KITS to Line("Изменить виджеты", "Добавляйте, удаляйте и упорядочивайте виджеты; настройте показ на AOD и при уведомлениях"),
         F.SIM_MENUS to Line("Настройки SIM: меню VoLTE и Wi-Fi звонков", "Показывает в настройках SIM собственный переключатель Xiaomi «Использовать VoLTE» и выбор сети для Wi-Fi звонков; сохраняются после перезагрузки. Выберите Телефон (com.android.phone) в LSPosed и перезагрузите"),
-        F.IMS_ICONS to Line("Значки VoLTE / VoNR как в Global", "Показывает в строке состояния оригинальный значок Vo LTE / Vo NR глобальной прошивки на китайской. Значок виден только при реальной регистрации IMS. Выберите System UI в LSPosed и перезапустите System UI"),
+        F.IMS_ICONS to Line("Значки VoLTE / VoNR как в Global", "Показывает в строке состояния оригинальный значок Vo LTE / Vo NR глобальной прошивки на китайской и возвращает стандартные полосы сигнала и значки 4G/5G HyperOS поверх тем в любых лаунчерах, сохраняя остальные элементы темы. Выберите System UI в LSPosed и перезапустите System UI"),
         F.CLIPBOARD_WHITELIST to Line("Чтение буфера обмена в фоне (список)", "Только выбранные вами приложения могут читать буфер обмена в фоне; остальные работают по обычному правилу. Нужны System Framework и перезагрузка"),
         PICK_CLIPBOARD to Line("Выбрать приложения", "Приложения, которым разрешено читать буфер обмена в фоне"),
         PICK_CHARGE_LIMIT to Line("Остановить зарядку на", "Защита батареи и умная зарядка останавливаются на этом уровне"),
@@ -111,7 +111,7 @@ internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (la
     AppLanguage.ES -> mapOf(
         OPEN_KITS to Line("Editar kits", "Añade, quita y ordena los kits; elige cómo se ven en AOD y con notificaciones"),
         F.SIM_MENUS to Line("Ajustes SIM: menús de VoLTE y llamadas Wi-Fi", "Muestra en los ajustes de la SIM el interruptor «Usar VoLTE» de Xiaomi y la preferencia de red de llamadas Wi-Fi, y se mantienen tras reiniciar. Selecciona Teléfono (com.android.phone) en LSPosed y reinicia"),
-        F.IMS_ICONS to Line("Iconos VoLTE / VoNR globales", "Muestra en una ROM china el icono original Vo LTE / Vo NR de la ROM global. Solo aparece con un registro IMS real. Selecciona System UI en LSPosed y reinicia System UI"),
+        F.IMS_ICONS to Line("Iconos VoLTE / VoNR globales", "Muestra en una ROM china el icono original Vo LTE / Vo NR de la ROM global y restaura las barras de señal e iconos 4G/5G originales de HyperOS sobre cualquier tema y launcher, conservando el resto del tema. Selecciona System UI en LSPosed y reinicia System UI"),
         F.CLIPBOARD_WHITELIST to Line("Leer portapapeles en segundo plano (lista)", "Solo las apps que elijas pueden leer el portapapeles en segundo plano; las demás siguen la regla normal. Requiere System Framework y reinicio"),
         PICK_CLIPBOARD to Line("Elegir apps", "Apps que pueden leer el portapapeles en segundo plano"),
         PICK_CHARGE_LIMIT to Line("Detener la carga en", "La protección de batería y la carga inteligente se detienen en este nivel"),
@@ -138,7 +138,7 @@ internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (la
     AppLanguage.ZH -> mapOf(
         OPEN_KITS to Line("编辑小组件", "添加、移除和排序小组件；选择息屏和有通知时的显示方式"),
         F.SIM_MENUS to Line("SIM 卡设置：VoLTE 与 WLAN 通话菜单", "在 SIM 卡设置中显示小米原生的“使用 VoLTE”开关和 WLAN 通话网络偏好，重启后保留。需在 LSPosed 勾选电话（com.android.phone）并重启"),
-        F.IMS_ICONS to Line("国际版 VoLTE / VoNR 图标", "在国行系统的状态栏显示国际版原生 Vo LTE / Vo NR 图标，仅在 IMS 实际注册时显示。需在 LSPosed 勾选系统界面并重启系统界面"),
+        F.IMS_ICONS to Line("国际版 VoLTE / VoNR 图标", "在国行系统的状态栏显示国际版原生 Vo LTE / Vo NR 图标，并在任意桌面和第三方主题下将状态栏信号格与 4G/5G 图标还原为 HyperOS 原生样式（保留主题其余设置）。需在 LSPosed 勾选系统界面并重启系统界面"),
         F.CLIPBOARD_WHITELIST to Line("后台读取剪贴板（白名单）", "仅你选择的应用可在后台读取剪贴板，其他应用保持默认规则。需勾选 System Framework 并重启"),
         PICK_CLIPBOARD to Line("选择应用", "允许在后台读取剪贴板的应用"),
         PICK_CHARGE_LIMIT to Line("停止充电于", "电池保护和智能充电在此电量停止"),

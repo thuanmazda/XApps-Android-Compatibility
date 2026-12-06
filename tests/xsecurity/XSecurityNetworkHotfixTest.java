@@ -25,9 +25,10 @@ public class XSecurityNetworkHotfixTest {
         testSimSuccessDialogHierarchyAndRouting();
         testNetworkControlEligibilityPolicy();
         testPrivacyOptionalGapClassification();
+        testStockSignalAndDataThemePolicy();
         testVerifiedSourceHooksAndUiFixes();
 
-        System.out.println("ALL XSECURITY NETWORK HOTFIX TESTS PASSED (6/6 suites).");
+        System.out.println("ALL XSECURITY NETWORK HOTFIX TESTS PASSED (7/7 suites).");
     }
 
     private static void testImsLegacyDrawablesAndVisibility() {
@@ -156,6 +157,50 @@ public class XSecurityNetworkHotfixTest {
                 NetworkHookPolicy.formatPrivacyMissMessage("op_http", 2, true,
                         "privacy: op_http merged into op_https on this build"),
                 "ambiguous match still logs not unique");
+    }
+
+    private static void testStockSignalAndDataThemePolicy() {
+        assertEq("stat_sys_signal_4_darkmode",
+                NetworkHookPolicy.extractResourceEntryName("nightmode/res/drawable-xxhdpi/stat_sys_signal_4_darkmode.png"),
+                "extract png entry name");
+        assertEq("ic_5g_uc_mobiledata",
+                NetworkHookPolicy.extractResourceEntryName("res/drawable/ic_5g_uc_mobiledata.xml"),
+                "extract xml entry name");
+        assertEq("panel_bg",
+                NetworkHookPolicy.extractResourceEntryName("res/drawable-xxhdpi/panel_bg.9.png"),
+                "extract 9-patch entry name");
+        assertTrue(NetworkHookPolicy.extractResourceEntryName(null) == null, "null path");
+        assertTrue(NetworkHookPolicy.extractResourceEntryName("") == null, "empty path");
+
+        // Positive: stock HyperOS signal bars & 4G/5G/data icons
+        String[] positives = {
+            "stat_sys_signal_0", "stat_sys_signal_4_darkmode", "stat_sys_signal_5_no_voice_tint",
+            "stat_sys_signal_null", "stat_sys_signal_inout_left_tint",
+            "signal_5g_on", "signal_5g_off_darkmode",
+            "ic_4g_mobiledata", "ic_5g_uc_mobiledata",
+            "stat_sys_data_connected_4g", "stat_sys_data_connected_5g"
+        };
+        for (String name : positives) {
+            assertTrue(NetworkHookPolicy.isStockSignalOrDataDrawable(name), "expected stock signal/data match: " + name);
+        }
+
+        // Negative: other theme drawables & VoLTE/VoNR/WiFi/BT/battery must keep applied theme
+        String[] negatives = {
+            "stat_sys_wifi_signal_4", "stat_sys_slave_wifi_signal_2", "stat_sys_hotspot_signal_3",
+            "stat_sys_data_bluetooth_connected", "stat_sys_data_saver", "stat_sys_signal_flightmode",
+            "stat_sys_signal_volte", "stat_sys_signal_volte_4g", "stat_sys_signal_vonr",
+            "stat_sys_signal_hd_big", "stat_sys_data_connected_roam", "battery_meter_bg"
+        };
+        for (String name : negatives) {
+            assertTrue(!NetworkHookPolicy.isStockSignalOrDataDrawable(name), "must preserve theme drawable: " + name);
+        }
+
+        assertTrue(NetworkHookPolicy.isStockSignalOrDataThemeValue("statusbar_signal_size"), "statusbar_signal_size");
+        assertTrue(NetworkHookPolicy.isStockSignalOrDataThemeValue("config_show_data_type_left_single"), "config_show_data_type_left_single");
+        assertTrue(NetworkHookPolicy.isStockSignalOrDataThemeValue("status_bar_mobile_signal_width"), "status_bar_mobile_signal_width");
+        assertTrue(!NetworkHookPolicy.isStockSignalOrDataThemeValue("dark_mode_icon_color_single_tone"), "dark_mode_icon_color_single_tone");
+        assertTrue(!NetworkHookPolicy.isStockSignalOrDataThemeValue("notification_bg_color"), "notification_bg_color");
+        assertTrue(!NetworkHookPolicy.isStockSignalOrDataThemeValue("qs_control_header_clock_color"), "qs_control_header_clock_color");
     }
 
     private static void testVerifiedSourceHooksAndUiFixes() throws IOException {

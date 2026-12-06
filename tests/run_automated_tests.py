@@ -56,8 +56,8 @@ def test_xml_files():
 
 def test_zip_and_apk_structure(skip_packaged=False):
     print("[TEST 2/15] Validating release ZIP package and APK integrity...")
-    zip_path = "XApps-1.0.8.1-thyme-a13.zip"
-    apk_path = "XApps-1.0.8.1-thyme-a13.apk"
+    zip_path = "XApps-1.0.8.2-thyme-a13.zip"
+    apk_path = "XApps-1.0.8.2-thyme-a13.apk"
     asset_zip_path = os.path.join("xgoogle", "src", "main", "assets", "xapps-module.zip")
     
     assert os.path.exists(asset_zip_path), f"Missing {asset_zip_path}"
@@ -68,7 +68,7 @@ def test_zip_and_apk_structure(skip_packaged=False):
         assert len(z.namelist()) == 38 and "xapps.apk" not in z.namelist(), \
             f"Unexpected entry count or xapps.apk inside bundled xapps-module.zip: {len(z.namelist())}"
         asset_prop = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in asset_prop and "version=1.0.8.1" in asset_prop and "versionCode=149" in asset_prop, \
+        assert "id=xapps" in asset_prop and "version=1.0.8.2" in asset_prop and "versionCode=150" in asset_prop, \
             f"Bundled xapps-module.zip module.prop mismatch: {asset_prop}"
         assert z.read("module.prop") == open(os.path.join("module", "module.prop"), "rb").read(), \
             "Bundled xapps-module.zip module.prop is out of sync with module/"
@@ -104,9 +104,9 @@ def test_zip_and_apk_structure(skip_packaged=False):
         cust_content = z.read("customize.sh").decode("utf-8")
         assert '"$API" -lt 33' in cust_content, "customize.sh does not have API 33 gate!"
         prop_content = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in prop_content and "version=1.0.8.1" in prop_content and "versionCode=149" in prop_content, \
+        assert "id=xapps" in prop_content and "version=1.0.8.2" in prop_content and "versionCode=150" in prop_content, \
             f"Root module ZIP module.prop mismatch: {prop_content}"
-        print("  PASS: Root module ZIP structure, version 1.0.8.1 (149), and API 33 gate verified.")
+        print("  PASS: Root module ZIP structure, version 1.0.8.2 (150), and API 33 gate verified.")
         
     # Test APK
     with zipfile.ZipFile(apk_path, 'r') as z:

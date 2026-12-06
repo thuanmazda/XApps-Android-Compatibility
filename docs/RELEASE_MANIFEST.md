@@ -1,11 +1,11 @@
-# Release Artifact Manifest: XApps v1.0.8.1-thyme-a13 (`1.0.8.1`)
+# Release Artifact Manifest: XApps v1.0.8.2-thyme-a13 (`1.0.8.2`)
 
 **Project:** XApps Android Compatibility Edition (Multi-ROM Port)
 **Original Creator & Upstream Development:** [@Leekin2](https://github.com/Leekin2) ([Leekin2/XApps](https://github.com/Leekin2/XApps))
 **Android 13 Port, Merge & Compatibility Modifications:** [@thuanmazda](https://github.com/thuanmazda)
-**Version Tag:** `v1.0.8.1-thyme-a13`
-**Version Metadata:** `versionName=1.0.8.1` | `versionCode=149` | `applicationId=io.github.leekin2.xapps` | `module id=xapps`
-**Release Name:** `XApps 1.0.8.1 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port`
+**Version Tag:** `v1.0.8.2-thyme-a13`
+**Version Metadata:** `versionName=1.0.8.2` | `versionCode=150` | `applicationId=io.github.leekin2.xapps` | `module id=xapps`
+**Release Name:** `XApps 1.0.8.2 — Stock HyperOS Signal & 4G/5G Icons + Upstream 1.0.8`
 **Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China ROM (`V816.0.4.0.TGACNXM`), Android 13 (API 33)
 **Multi-ROM Platform Scope:** MIUI 13 through HyperOS 3.0 (Android 11 to 16 / API 30 to 36)
 **Date of Release:** December 6, 2026
@@ -21,8 +21,8 @@
 | **Description** | Android compatibility port of XApps for MIUI 13/14 and HyperOS 1/2/3, maintained by @thuanmazda. |
 | **Active Branch** | `android13-port` |
 | **Upstream Reference** | `https://github.com/Leekin2/XApps` (`1.0.8`, commit `3a965b8`) |
-| **Release Tag** | `v1.0.8.1-thyme-a13` |
-| **Release Title** | `XApps 1.0.8.1 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port` |
+| **Release Tag** | `v1.0.8.2-thyme-a13` |
+| **Release Title** | `XApps 1.0.8.2 — Stock HyperOS Signal & 4G/5G Icons + Upstream 1.0.8` |
 
 ---
 
@@ -32,9 +32,9 @@ All official release artifacts have been built cleanly (`:app:assembleMi10sAndro
 
 | Binary Artifact | Format | Exact Size | SHA-256 Cryptographic Checksum | Target Use Case |
 | :--- | :---: | :---: | :--- | :--- |
-| **`XApps-1.0.8.1-thyme-a13.apk`** | Android Package | 9,530,636 B | `E671B462287A4E8A34B808C115A158CB4897CFB1E8EC1A02CD6D163E3740E6B2` | Production Release APK (R8-minified, `minSdk 33`, `targetSdk 36`, `arm64-v8a`, `versionCode=149`) for APK-Only Mode or in-place upgrade. |
-| **`XApps-1.0.8.1-thyme-a13.zip`** | Root Module ZIP | 11,567,159 B | `AE75CDEEBA4170A35A3CDE80C1AD7A0BE13B958C8562A3278314CC453FF6A299` | Flashable Multi-ROM Root Companion Module (`id=xapps`, `version=1.0.8.1`, `versionCode=149`) for APatch, KernelSU, KernelSU-Next, SukiSU, and Magisk. |
-| **`XApps-1.0.8.1-thyme-a13-debug.apk`** | Android Package | 77,235,811 B | `5AFBEEEB74E4F68B9EBF04E14487F4784B99E19BA439DB4F05FC45FFB654AEBA` | Diagnostic Debug APK with unstripped symbols and `android:debuggable=true` for troubleshooting. |
+| **`XApps-1.0.8.2-thyme-a13.apk`** | Android Package | 9,614,708 B | `EE3B8A6CF9A727F7742BED0E1A0D666291F9516C80FD324AF364CA1A69A652D0` | Production Release APK (R8-minified, `minSdk 33`, `targetSdk 36`, `arm64-v8a`, `versionCode=150`) for APK-Only Mode or in-place upgrade. |
+| **`XApps-1.0.8.2-thyme-a13.zip`** | Root Module ZIP | 11,653,102 B | `1067856FA2306615D26A333F3AB5877F22BA117D16B8FB5F75195F6E343CF39D` | Flashable Multi-ROM Root Companion Module (`id=xapps`, `version=1.0.8.2`, `versionCode=150`) for APatch, KernelSU, KernelSU-Next, SukiSU, and Magisk. |
+| **`XApps-1.0.8.2-thyme-a13-debug.apk`** | Android Package | 77,336,095 B | `A1AF1BF954C81FCC089BF099DA1DCA186B2D6FB4A51014AC5E0DEDF64EA6D38E` | Diagnostic Debug APK with unstripped symbols and `android:debuggable=true` for troubleshooting. |
 | **`SHA256SUMS.txt`** | Plain Text | 288 B | Verified via `sha256sum -c SHA256SUMS.txt` | Standard SHA-256 verification manifest. |
 
 Verification command:
@@ -46,10 +46,10 @@ sha256sum -c SHA256SUMS.txt
 
 ## 3. Package Structure & Internal Layout
 
-### 3.1 Release APK Layout (`XApps-1.0.8.1-thyme-a13.apk`)
+### 3.1 Release APK Layout (`XApps-1.0.8.2-thyme-a13.apk`)
 ```text
-XApps-1.0.8.1-thyme-a13.apk
-├── AndroidManifest.xml          (package=io.github.leekin2.xapps, versionCode=149, versionName=1.0.8.1, minSdk=33, targetSdk=36, compileSdk=37, debuggable=absent)
+XApps-1.0.8.2-thyme-a13.apk
+├── AndroidManifest.xml          (package=io.github.leekin2.xapps, versionCode=150, versionName=1.0.8.2, minSdk=33, targetSdk=36, compileSdk=37, debuggable=absent)
 ├── classes.dex                  (R8-minified XApps UI, XGoogle/XSecurity/XAod/XNotify hooks, API 33 lazy StackWalker & Tile guards, WalletPowerPolicy, WgsRegions/Gcj02, NetworkHookPolicy)
 ├── META-INF/xposed/
 │   ├── module.prop              (minApiVersion=102, targetApiVersion=102, exceptionMode=protective)

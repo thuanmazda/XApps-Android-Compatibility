@@ -3,6 +3,7 @@ package io.github.leekin2.xsecurity;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -112,5 +113,64 @@ public final class NetworkHookPolicy {
             return optionalNote;
         }
         return "privacy: " + targetName + " not unique (" + matchCount + "), left alone";
+    }
+
+    /** Extracts the Android resource entry name from a resource or theme path (e.g. ".9.png", ".png", ".xml"). */
+    public static String extractResourceEntryName(CharSequence path) {
+        if (path == null || path.length() == 0) return null;
+        String s = path.toString();
+        int slash = s.lastIndexOf('/');
+        String file = slash >= 0 ? s.substring(slash + 1) : s;
+        int dot = file.indexOf('.');
+        String entry = dot >= 0 ? file.substring(0, dot) : file;
+        return entry.isEmpty() ? null : entry;
+    }
+
+    /** True if {@code entryName} is a SystemUI mobile signal bar or 4G/5G/data-type drawable to keep stock HyperOS. */
+    public static boolean isStockSignalOrDataDrawable(String entryName) {
+        if (entryName == null || entryName.isEmpty()) return false;
+        String n = entryName.toLowerCase(Locale.ROOT);
+        if (n.contains("wifi") || n.contains("hotspot") || n.contains("bluetooth")
+                || n.contains("flightmode") || n.contains("airplane") || n.contains("battery")
+                || n.contains("volte") || n.contains("vonr") || n.contains("vowifi")
+                || n.contains("data_saver") || n.contains("roam") || n.contains("signal_hd")) {
+            return false;
+        }
+        if (n.startsWith("stat_sys_signal_")) {
+            String suffix = n.substring("stat_sys_signal_".length());
+            if (suffix.isEmpty()) return false;
+            char first = suffix.charAt(0);
+            if (first >= '0' && first <= '5') return true;
+            return suffix.startsWith("null")
+                    || suffix.startsWith("in_left") || suffix.startsWith("out_left")
+                    || suffix.startsWith("inout_left") || suffix.startsWith("data_left")
+                    || suffix.startsWith("in_right") || suffix.startsWith("out_right")
+                    || suffix.startsWith("inout_right") || suffix.startsWith("data_right")
+                    || suffix.startsWith("single_") || suffix.startsWith("dual_")
+                    || suffix.startsWith("no_sim") || suffix.startsWith("not_connected")
+                    || suffix.startsWith("level_")
+                    || suffix.startsWith("4g") || suffix.startsWith("5g")
+                    || suffix.startsWith("lte") || suffix.startsWith("3g") || suffix.startsWith("2g");
+        }
+        return n.equals("signal_5g") || n.startsWith("signal_5g_")
+                || n.equals("signal_4g") || n.startsWith("signal_4g_")
+                || n.startsWith("signal_lte_")
+                || n.startsWith("stat_sys_5g") || n.startsWith("stat_sys_4g") || n.startsWith("stat_sys_lte")
+                || n.startsWith("ic_4g_") || n.startsWith("ic_5g_") || n.startsWith("ic_lte_")
+                || n.startsWith("ic_3g_") || n.startsWith("ic_2g_") || n.startsWith("ic_h_plus_")
+                || n.startsWith("ic_h_mobiledata") || n.startsWith("ic_e_mobiledata")
+                || n.startsWith("ic_g_mobiledata")
+                || n.startsWith("stat_sys_data_connected_");
+    }
+
+    /** True if {@code entryName} is a SystemUI theme value controlling status bar signal size or 4G/5G layout. */
+    public static boolean isStockSignalOrDataThemeValue(String entryName) {
+        if (entryName == null || entryName.isEmpty()) return false;
+        String n = entryName.toLowerCase(Locale.ROOT);
+        return "statusbar_signal_size".equals(n)
+                || "config_show_data_type_left_single".equals(n)
+                || n.startsWith("status_bar_mobile_signal_")
+                || n.startsWith("status_bar_mobile_type_")
+                || n.startsWith("mobile_signal_");
     }
 }
