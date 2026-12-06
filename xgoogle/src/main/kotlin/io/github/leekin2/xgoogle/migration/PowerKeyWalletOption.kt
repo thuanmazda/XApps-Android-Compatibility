@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.provider.Settings
 import io.github.leekin2.xgoogle.WalletPowerPolicy
+import io.github.leekin2.xgoogle.migration.AssistantRuntime.installedHooks
 import io.github.leekin2.xgoogle.migration.compat.ModernMethodHook
 import io.github.leekin2.xgoogle.migration.compat.ModernReflect
 
@@ -24,6 +25,8 @@ internal object PowerKeyWalletOption {
             HookLog.i("PowerKeyWalletOption", "Power key settings activity absent on this ROM; skipping picker option")
             return
         }
+        val key = "power-key-wallet-option"
+        if (!installedHooks.add(key)) return
         runCatching {
             ModernReflect.findAndHookMethod(activityClass, "onCreate", android.os.Bundle::class.java,
                 object : ModernMethodHook() {
@@ -34,12 +37,16 @@ internal object PowerKeyWalletOption {
                 },
             )
             HookLog.i("PowerKeyWalletOption", "Google Wallet offered for the power key")
-        }.onFailure { HookLog.w("PowerKeyWalletOption", "Power key screen unavailable; no Google Wallet option", it) }
+        }.onFailure {
+            installedHooks.remove(key)
+            HookLog.w("PowerKeyWalletOption", "Power key screen unavailable; no Google Wallet option", it)
+        }
     }
 
     /** Xiaomi's list is built a moment after the screen opens; wait for it (up to about 2 s). */
     private fun tryAdd(activity: Activity, attempt: Int) {
-        activity.window.decorView.postDelayed({
+        val decor = activity.window?.decorView ?: return
+        decor.postDelayed({
             if (activity.isFinishing || activity.isDestroyed) return@postDelayed
             if (!addOption(activity) && attempt < 10) tryAdd(activity, attempt + 1)
         }, 200)
@@ -70,9 +77,9 @@ internal object PowerKeyWalletOption {
                 addToGroup(parentOf(none) ?: return false, created)
                 // The fragment unticks every option it knows; let it know this one.
                 for (c in generateSequence(fragment.javaClass as Class<*>) { it.superclass }) for (f in c.declaredFields) {
-                    if (f.type != java.util.ArrayList::class.java) continue
+                    if (!List::class.java.isAssignableFrom(f.type)) continue
                     f.isAccessible = true
-                    @Suppress("UNCHECKED_CAST") val list = f.get(fragment) as? java.util.ArrayList<Any?> ?: continue
+                    @Suppress("UNCHECKED_CAST") val list = f.get(fragment) as? MutableList<Any?> ?: continue
                     if (list.contains(none) && !list.contains(created)) list.add(created)
                 }
                 created
@@ -80,9 +87,9 @@ internal object PowerKeyWalletOption {
             // Xiaomi's screen does not know this choice and ticks another option; correct it.
             if (Settings.System.getString(activity.contentResolver, SETTING) == KEY) {
                 for (c in generateSequence(fragment.javaClass as Class<*>) { it.superclass }) for (f in c.declaredFields) {
-                    if (f.type != java.util.ArrayList::class.java) continue
+                    if (!List::class.java.isAssignableFrom(f.type)) continue
                     f.isAccessible = true
-                    val list = f.get(fragment) as? java.util.ArrayList<*> ?: continue
+                    val list = f.get(fragment) as? List<*> ?: continue
                     if (list.contains(none)) list.forEach { if (it != null) setChecked(it, it === option) }
                 }
                 setChecked(option, true)
@@ -147,7 +154,7 @@ internal object PowerKeyWalletOption {
             if (java.lang.reflect.Modifier.isStatic(m.modifiers) || m.parameterTypes.size != 1 || m.parameterTypes[0] != prefType) continue
             if (m.returnType != Void.TYPE && m.returnType != java.lang.Boolean.TYPE) continue
             m.isAccessible = true
-            m.invoke(group, preference)
+            runCatching { m.invoke(group, preference) }
             if (parent.invoke(preference) === group) return
         }
         throw NoSuchMethodException("PreferenceGroup.addPreference")

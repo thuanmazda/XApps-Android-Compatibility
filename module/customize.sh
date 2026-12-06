@@ -4,7 +4,7 @@
 PACKAGE=com.google.android.googlequicksearchbox
 APP_DIR=$MODPATH/system/priv-app/GoogleQuickSearchBox
 
-if [ "$API" -lt 33 ]; then
+if [ -n "$API" ] && [ "$API" -lt 33 ]; then
     abort "! Android 13 or newer is required (this device: API $API)"
 fi
 
@@ -24,18 +24,19 @@ fi
 ui_print "- XApps app"
 app_ok=true
 out=$(xapps_setup "$MODPATH/xapps.apk") || app_ok=false
-echo "$out" | while read -r line; do ui_print "  $line"; done
+[ -n "$out" ] && printf '%s\n' "$out" | while IFS= read -r line; do ui_print "  $line"; done
 [ "$app_ok" = true ] && rm -f "$MODPATH/xapps.apk"
 
 # Retire the separate companion modules; without their uninstall script the saved key choices
 # stay for this module, and the root manager removes them on the next boot.
 for old in coogle_companion xgoogle_companion; do
-    for dir in /data/adb/modules/$old /data/adb/modules_update/$old; do
+    for dir in "/data/adb/modules/$old" "/data/adb/modules_update/$old"; do
         [ -d "$dir" ] || continue
         rm -f "$dir/uninstall.sh"
         touch "$dir/remove"
     done
-    [ -d /data/adb/modules/$old ] || [ -d /data/adb/modules_update/$old ] && ui_print "- Old $old module will be removed on reboot (XApps contains it)"
+    { [ -d "/data/adb/modules/$old" ] || [ -d "/data/adb/modules_update/$old" ]; } &&
+        ui_print "- Old $old module will be removed on reboot (XApps contains it)"
 done
 
 # XGoogle: the Google app as a system app.
@@ -44,12 +45,21 @@ mkdir -p "$APP_DIR"
 find "$APP_DIR" -maxdepth 1 -type f -name '*.apk' -delete 2>/dev/null
 paths=$(pm path "$PACKAGE" 2>/dev/null | sed -n 's/^package://p')
 google=true
+OLD_IFS=$IFS
 IFS='
 '
 for apk in $paths; do
     cp -f "$apk" "$APP_DIR/${apk##*/}" || google=false
 done
-unset IFS
+IFS=$OLD_IFS
+# When the switch is off, Google may not have an installed user copy. Preserve the saved
+# APK and splits across module updates so the user can turn the option back on later.
+if [ -z "$paths" ] && [ -e /data/adb/xapps_google_mount_off ]; then
+    saved=/data/adb/modules/xapps/google-app-off
+    if [ -f "$saved/base.apk" ]; then
+        cp -f "$saved"/*.apk "$APP_DIR/" || google=false
+    fi
+fi
 [ -f "$APP_DIR/base.apk" ] || google=false
 if [ "$google" = true ]; then
     # NoMount merges instead of replacing; the same check runs again on every boot (post-fs-data.sh).
@@ -61,6 +71,9 @@ if [ "$google" = true ]; then
 else
     rm -rf "$APP_DIR"
     ui_print "  Google app not found: install it from the Play Store, then flash XApps again"
+fi
+if [ -f "$APP_DIR/base.apk" ]; then
+    apply_google_mount_choice "$MODPATH" || abort "! Could not apply the Google system app preference"
 fi
 
 # Android Auto: a system stub; the Play Store version installs over it at any time.
@@ -79,22 +92,34 @@ fi
 # status.sh rebuilds module.prop from this copy.
 grep -v '^description=' "$MODPATH/module.prop" > "$MODPATH/module.prop.base"
 
-# HyperOS minimization: omit obsolete DSP hotword APKs and ColorOS audio overlays
-if [ -n "$(getprop ro.mi.os.version.name)" ]; then
-    ui_print "- Xiaomi HyperOS detected: omitting obsolete DSP hotword APKs and ColorOS audio overlays"
+set_perm_recursive "$MODPATH" 0 0 0755 0644
+for script in post-fs-data.sh boot-completed.sh service.sh setup.sh uninstall.sh prepare-audio.sh status.sh systemize-aa.sh grant-google.sh sync-gpp-games.sh; do
+    [ -f "$MODPATH/$script" ] && set_perm "$MODPATH/$script" 0 0 0755
+done
+
+# HyperOS API < 34 minimization: omit obsolete DSP hotword APKs and ColorOS audio overlays;
+# HyperOS 2+ (API 34+) and non-HyperOS ROMs stage the shared hotword util library and run prepare-audio.sh.
+if [ -n "$(getprop ro.mi.os.version.name)" ] && [ -n "$API" ] && [ "$API" -lt 34 ]; then
+    ui_print "- Xiaomi HyperOS (API $API) detected: omitting obsolete DSP hotword APKs and ColorOS audio overlays"
     rm -rf "$MODPATH/system/product/priv-app/HotwordEnrollmentXGoogle"
     rm -rf "$MODPATH/system/product/priv-app/HotwordEnrollmentYGoogle"
-    rm -rf "$MODPATH/system/product/framework/com.android.hotwordenrollment.common.util.jar"
+    rm -rf "$MODPATH/hotword-util/com.android.hotwordenrollment.common.util.jar"
     rm -rf "$MODPATH/system/product/etc/permissions/privapp-permissions-xgoogle-hotword.xml"
     rm -rf "$MODPATH/system/product/etc/sysconfig/xgoogle-hotword-library.xml"
 else
+    # Stage the shared hotword util library on /data immediately so it is ready before the first reboot.
+    if [ -f "$MODPATH/hotword-util/com.android.hotwordenrollment.common.util.jar" ]; then
+        mkdir -p /data/xapps_fw
+        cp -f "$MODPATH/hotword-util/com.android.hotwordenrollment.common.util.jar" /data/xapps_fw/com.android.hotwordenrollment.common.util.jar
+        chown 0:0 /data/xapps_fw /data/xapps_fw/com.android.hotwordenrollment.common.util.jar 2>/dev/null || true
+        chmod 0755 /data/xapps_fw
+        chmod 0644 /data/xapps_fw/com.android.hotwordenrollment.common.util.jar
+        chcon u:object_r:system_file:s0 /data/xapps_fw 2>/dev/null || chcon u:object_r:apk_data_file:s0 /data/xapps_fw 2>/dev/null || true
+        chcon u:object_r:system_file:s0 /data/xapps_fw/com.android.hotwordenrollment.common.util.jar 2>/dev/null ||
+            chcon u:object_r:apk_data_file:s0 /data/xapps_fw/com.android.hotwordenrollment.common.util.jar 2>/dev/null || true
+    fi
     /system/bin/sh "$MODPATH/prepare-audio.sh"
 fi
-
-set_perm_recursive "$MODPATH" 0 0 0755 0644
-for script in boot-completed.sh service.sh setup.sh uninstall.sh prepare-audio.sh status.sh systemize-aa.sh grant-google.sh; do
-    [ -f "$MODPATH/$script" ] && set_perm "$MODPATH/$script" 0 0 0755
-done
 
 # Magic-Mount-RS does not mount /product on some versions; XGoogle's system parts live there.
 meta=$(readlink -f /data/adb/metamodule 2>/dev/null)

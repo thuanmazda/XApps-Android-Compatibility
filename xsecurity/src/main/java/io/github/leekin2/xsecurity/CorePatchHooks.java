@@ -1,9 +1,13 @@
 package io.github.leekin2.xsecurity;
 
+import android.annotation.TargetApi;
+import android.os.Build;
 import io.github.libxposed.api.XposedInterface;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Optional PackageManager installation policies. Target names were cross-checked
@@ -14,6 +18,7 @@ final class CorePatchHooks {
     static final String[] FEATURES = Features.CORE_PATCH;
     private final Hooks hooks;
     private final ClassLoader loader;
+    private final Set<Method> hookedMethods = new HashSet<>();
     private static final ThreadLocal<Boolean> ORIGINAL_SIGNING = new ThreadLocal<>();
     private interface Step { void run() throws Throwable; }
     interface OriginalStep { Object run() throws Throwable; }
@@ -52,10 +57,17 @@ final class CorePatchHooks {
         else if (Features.enabled(Features.CP_SHARED)) hooks.info("Core Patch shared UID requires signer-capability option; stock behaviour kept");
         if (Features.enabled(Features.CP_SHARED) && Features.enabled(Features.CP_DIGEST)) step("shared UID member state", () -> new SharedUidStateHooks(hooks, loader).install());
         if (Features.enabled(Features.CP_AGENT)) step("verification agent", this::verificationAgent);
-        if (Features.enabled(Features.CP_BLOCK)) step("Nothing OS blocklist", () -> {
+        // Nothing OS's blocklist only exists on Nothing phones; elsewhere there is nothing to do.
+        if (Features.enabled(Features.CP_BLOCK) && classExists("com.nothing.server.ex.NtConfigListServiceImpl")) step("Nothing OS blocklist", () -> {
             constant("com.nothing.server.ex.NtConfigListServiceImpl", "isInstallingAppForbidden", boolean.class, false);
             constant("com.nothing.server.ex.NtConfigListServiceImpl", "isStartingAppForbidden", boolean.class, false);
         });
+        if (Features.enabled(Features.CP_APK_PROTECTION_REMOVE)) {
+            step("APK protection remove (verifier)", this::apkProtectionRemove);
+        }
+        if (Features.enabled(Features.CP_DISABLE_SIG_VERIFY)) {
+            step("HyperOS & APK signature verification bypass", this::disableApkSignatureVerification);
+        }
     }
 
     private void step(String name, Step step) {
@@ -64,14 +76,25 @@ final class CorePatchHooks {
     }
 
     private void constant(String owner, String name, Class<?> result, Object value) throws ReflectiveOperationException {
-        methods(owner, name, result, chain -> value);
+        int count = 0;
+        for (Method method : loader.loadClass(owner).getDeclaredMethods()) {
+            if (method.getName().equals(name) && method.getReturnType() == result) {
+                if (hookedMethods.add(method)) hooks.constant(method, value);
+                count++;
+            }
+        }
+        if (count == 0) throw new NoSuchMethodException(owner + "." + name + ":" + result.getName());
+    }
+
+    private void installOnce(Method method, XposedInterface.Hooker interceptor) {
+        if (hookedMethods.add(method)) hooks.install(method, interceptor);
     }
 
     private void methods(String owner, String name, Class<?> result, XposedInterface.Hooker interceptor) throws ReflectiveOperationException {
         int count = 0;
         for (Method method : loader.loadClass(owner).getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getReturnType() == result) {
-                hooks.install(method, interceptor);
+                installOnce(method, interceptor);
                 count++;
             }
         }
@@ -105,7 +128,10 @@ final class CorePatchHooks {
 
     private void digestEquality() throws ReflectiveOperationException {
         Method method = java.security.MessageDigest.class.getDeclaredMethod("isEqual", byte[].class, byte[].class);
-        hooks.install(method, chain -> inInstallFlow() ? true : chain.proceed());
+        installOnce(method, chain -> {
+            Object res = chain.proceed();
+            return Boolean.TRUE.equals(res) ? res : (inInstallFlow() ? true : res);
+        });
     }
 
     private void jarVerification() throws ReflectiveOperationException {
@@ -177,15 +203,150 @@ final class CorePatchHooks {
         constant(session.getName(), "isAdbVerificationEnabled", boolean.class, false);
     }
 
+    /**
+     * ApkProtectionRemove (vc54) equivalent as runtime system_server hooks:
+     * skips full APK v2/v3/v4 signature verification during install and relaxes scheme/compat checks.
+     */
+    private void apkProtectionRemove() throws ReflectiveOperationException {
+        Class<?> verifier = loader.loadClass("android.util.apk.ApkSignatureVerifier");
+        int count = 0;
+        for (Method m : verifier.getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if ("verifySignaturesInternal".equals(m.getName()) && p.length >= 4 && p[3] == boolean.class) {
+                hooks.install(m, chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    args[3] = false;
+                    return chain.proceed(args);
+                });
+                count++;
+            } else if ("getMinimumSignatureSchemeVersionForTargetSdk".equals(m.getName()) && m.getReturnType() == int.class) {
+                installOnce(m, chain -> 1);
+                count++;
+            }
+        }
+        try { constant("com.android.server.pm.ScanPackageUtils", "assertMinSignatureSchemeIsValid", void.class, null); count++; }
+        catch (Throwable ignored) { }
+        for (String name : new String[]{"matchSignaturesCompat", "matchSignaturesRecover"}) {
+            try { constant("com.android.server.pm.PackageManagerServiceUtils", name, boolean.class, false); count++; }
+            catch (Throwable ignored) { }
+        }
+        if (count == 0) throw new NoSuchMethodException("ApkProtectionRemove targets");
+    }
+
+    /**
+     * DisableApkSignatureVerification (vc16) equivalent as runtime system_server hooks:
+     * covers HyperOS miui-services PackageManagerServiceImpl (verifyIsolationViolation / canBeUpdate),
+     * StrictJarVerifier rollback enforcement, install-scoped Signature.verify / SigningDetails, and
+     * PackageManagerServiceUtils / VerifyingSession / KeySetManagerService checks.
+     */
+    private void disableApkSignatureVerification() throws ReflectiveOperationException {
+        int count = 0;
+        // HyperOS miui-services.jar system-app update / isolation checks
+        if (classExists("com.android.server.pm.PackageManagerServiceImpl")) {
+            for (String name : new String[]{"verifyIsolationViolation", "canBeUpdate"}) {
+                try { constant("com.android.server.pm.PackageManagerServiceImpl", name, void.class, null); count++; }
+                catch (Throwable ignored) { }
+            }
+        }
+        // PackageManagerServiceUtils & VerifyingSession & KeySetManagerService
+        try { constant("com.android.server.pm.PackageManagerServiceUtils", "checkDowngrade", void.class, null); count++; }
+        catch (Throwable ignored) { }
+        for (String name : new String[]{"matchSignaturesCompat", "matchSignaturesRecover", "matchSignatureInSystem", "verifySignatures"}) {
+            try { constant("com.android.server.pm.PackageManagerServiceUtils", name, boolean.class, false); count++; }
+            catch (Throwable ignored) { }
+        }
+        try {
+            methods("com.android.server.pm.KeySetManagerService", "checkUpgradeKeySetLocked", boolean.class,
+                    chain -> {
+                        Object res = chain.proceed();
+                        return Boolean.TRUE.equals(res) ? res : (inInstallFlow() ? true : res);
+                    });
+            count++;
+        } catch (Throwable ignored) { }
+        try { constant("com.android.server.pm.VerifyingSession", "isVerificationEnabled", boolean.class, false); count++; }
+        catch (Throwable ignored) { }
+        try { constant("android.content.res.AssetManager", "containsAllocatedTable", boolean.class, false); count++; }
+        catch (Throwable ignored) { }
+        try { constant("android.util.apk.ApkSignatureVerifier", "getMinimumSignatureSchemeVersionForTargetSdk", int.class, 1); count++; }
+        catch (Throwable ignored) { }
+        // StrictJarVerifier rollback enforcement & digest check
+        try {
+            Class<?> sjv = loader.loadClass("android.util.jar.StrictJarVerifier");
+            for (java.lang.reflect.Constructor<?> c : sjv.getDeclaredConstructors()) {
+                Class<?>[] p = c.getParameterTypes();
+                if (p.length == 4 && p[3] == boolean.class) {
+                    hooks.install(c, chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        args[3] = false;
+                        return chain.proceed(args);
+                    });
+                    count++;
+                }
+            }
+            constant(sjv.getName(), "verifyMessageDigest", boolean.class, true);
+            count++;
+        } catch (Throwable ignored) { }
+        // Install-flow-scoped crypto & SigningDetails bypass (never affects TLS/network outside install flow;
+        // fast-paths valid checks before calling inInstallFlow() so normal system_server traffic pays zero stack-walk cost)
+        try {
+            Method sigVerify = java.security.Signature.class.getDeclaredMethod("verify", byte[].class);
+            hooks.install(sigVerify, chain -> {
+                Object res = chain.proceed();
+                return Boolean.TRUE.equals(res) ? res : (inInstallFlow() ? true : res);
+            });
+            count++;
+        } catch (Throwable ignored) { }
+        try {
+            Method digestEq = java.security.MessageDigest.class.getDeclaredMethod("isEqual", byte[].class, byte[].class);
+            installOnce(digestEq, chain -> {
+                Object res = chain.proceed();
+                return Boolean.TRUE.equals(res) ? res : (inInstallFlow() ? true : res);
+            });
+            count++;
+        } catch (Throwable ignored) { }
+        try {
+            Class<?> details = loader.loadClass("android.content.pm.SigningDetails");
+            for (Method m : details.getDeclaredMethods()) {
+                if (m.getReturnType() != boolean.class) continue;
+                String n = m.getName();
+                if ("checkCapability".equals(n) || "checkCapabilityRecover".equals(n)
+                        || "hasCommonAncestor".equals(n) || "signaturesMatchExactly".equals(n)) {
+                    hooks.install(m, chain -> {
+                        Object res = chain.proceed();
+                        return Boolean.TRUE.equals(res) ? res : (inInstallFlow() ? true : res);
+                    });
+                    count++;
+                }
+            }
+        } catch (Throwable ignored) { }
+        if (count == 0) throw new NoSuchMethodException("DisableApkSignatureVerification targets");
+    }
+
+    @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private static final class Api34StackWalker {
+        private static final StackWalker INSTANCE = StackWalker.getInstance();
+
+        private static boolean inInstallFlow() {
+            return INSTANCE.walk(frames -> frames.anyMatch(frame -> isInstallFlowClass(frame.getClassName())));
+        }
+    }
+
+    private static boolean isInstallFlowClass(String name) {
+        return name.equals("com.android.server.pm.InstallPackageHelper")
+                || name.equals("com.android.server.pm.PackageManagerServiceUtils")
+                || name.equals("com.android.server.pm.ReconcilePackageUtils")
+                || name.equals("com.android.server.pm.ScanPackageUtils")
+                || name.startsWith("android.util.apk.")
+                || name.equals("android.util.jar.StrictJarVerifier");
+    }
+
     static boolean inInstallFlow() {
         if (Boolean.TRUE.equals(ORIGINAL_SIGNING.get())) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return Api34StackWalker.inInstallFlow();
+        }
         for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            String name = frame.getClassName();
-            if (name.equals("com.android.server.pm.InstallPackageHelper")
-                    || name.equals("com.android.server.pm.PackageManagerServiceUtils")
-                    || name.equals("com.android.server.pm.ReconcilePackageUtils")
-                    || name.equals("com.android.server.pm.ScanPackageUtils")
-                    || name.startsWith("android.util.apk.") || name.equals("android.util.jar.StrictJarVerifier")) return true;
+            if (isInstallFlowClass(frame.getClassName())) return true;
         }
         return false;
     }
@@ -198,5 +359,9 @@ final class CorePatchHooks {
             if (previous == null) ORIGINAL_SIGNING.remove();
             else ORIGINAL_SIGNING.set(previous);
         }
+    }
+
+    private boolean classExists(String name) {
+        try { loader.loadClass(name); return true; } catch (Throwable t) { return false; }
     }
 }

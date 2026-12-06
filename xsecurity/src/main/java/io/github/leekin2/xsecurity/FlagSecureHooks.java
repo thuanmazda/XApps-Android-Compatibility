@@ -1,6 +1,7 @@
 package io.github.leekin2.xsecurity;
 
 import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.view.SurfaceControl;
@@ -33,6 +34,23 @@ final class FlagSecureHooks {
     private final Hooks hooks;
     private final ClassLoader cl;
     private int installedGroups;
+
+    @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private static final class Api34Walker {
+        private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+        private static boolean isSurfaceSetup(ClassLoader serverCl) {
+            return WALKER.walk(frames -> frames.limit(12).anyMatch(f -> {
+                String methodName = f.getMethodName();
+                if (!"setInitialSurfaceControlProperties".equals(methodName)
+                        && !"createSurfaceLocked".equals(methodName)) {
+                    return false;
+                }
+                Class<?> declaring = f.getDeclaringClass();
+                return declaring != null && declaring.getClassLoader() == serverCl;
+            }));
+        }
+    }
 
     FlagSecureHooks(Hooks hooks, ClassLoader loader) {
         this.hooks = hooks;
@@ -69,14 +87,12 @@ final class FlagSecureHooks {
         final ClassLoader serverCl = ws.getClassLoader();
         Method m = ws.getDeclaredMethod("isSecureLocked");
         hooks.install(m, chain -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                boolean keep = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
-                        .walk(frames -> frames.anyMatch(f ->
-                                f.getDeclaringClass() != null &&
-                                f.getDeclaringClass().getClassLoader() == serverCl &&
-                                (f.getMethodName().equals("setInitialSurfaceControlProperties") ||
-                                        f.getMethodName().equals("createSurfaceLocked"))));
-                if (keep) return chain.proceed();
+            // Fast-path: 99% of windows are not secure; avoid walking the stack unless isSecureLocked() is true.
+            Object original = chain.proceed();
+            if (!Boolean.TRUE.equals(original)) return original;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    && Api34Walker.isSurfaceSetup(serverCl)) {
+                return original;
             }
             return false;
         });
@@ -131,8 +147,10 @@ final class FlagSecureHooks {
         field = tmp; intPolicy = asInt;
         XposedInterface.Hooker h = chain -> {
             Object captureArgs = chain.getArg(0);
-            try { if (intPolicy) field.set(captureArgs, 1); else field.set(captureArgs, true); }
-            catch (Throwable ignored) { }
+            if (captureArgs != null) {
+                try { if (intPolicy) field.set(captureArgs, 1); else field.set(captureArgs, true); }
+                catch (Throwable ignored) { }
+            }
             return chain.proceed();
         };
         hookAllByName(scClazz, "nativeCaptureDisplay", h);
@@ -170,7 +188,7 @@ final class FlagSecureHooks {
     private void hookVirtualDisplayAdapter() throws Throwable {
         Class<?> vda = cl.loadClass("com.android.server.display.VirtualDisplayAdapter");
         hookAllByName(vda, "createVirtualDisplayLocked", chain -> {
-            int caller = (int) chain.getArg(2);
+            if (chain.getArgs().size() <= 3 || !(chain.getArg(2) instanceof Integer caller)) return chain.proceed();
             if (caller >= 10000 && chain.getArg(1) == null) return chain.proceed(); // not OS, not MediaProjection
             for (int i = 3; i < chain.getArgs().size(); i++) {
                 Object arg = chain.getArg(i);

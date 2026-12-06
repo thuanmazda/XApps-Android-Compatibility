@@ -26,7 +26,7 @@ Every supported combination has been evaluated across compile compatibility, DEX
 | **10** | HyperOS 3.0 | Android 16 (Baklava preview) | 36 | `BUILD_ONLY` | Experimental Developer Builds |
 
 ### Certification Status Definitions:
-- **`VERIFIED`:** Physically tested and verified on hardware baseline (Mi 10S `thyme` running HyperOS 1.0 China `V816.0.4.0.TGACNXM`, Android 13 / API 33, APatch `115404` + Zygisk Next + LSPosed `v2.2.1` API 102). Includes post-reboot + AFU verification of `v1.0.6-thyme-a13.1` (`1.0.6.1` XGoogle Wallet double-press) and `v1.0.6-thyme-a13.2` (`1.0.6.2` API 33 `ImsIconHooks` VoLTE/VoNR icons, `PhoneHooks` CarrierConfig, `NetworkControlHooks`, `DATA_USAGE` `MiuiCellularTile`, `PrivacyHooks` in `SystemHelper`/`MSA`, `PasskeyHooks` API 33 guard, `Gcj02`/`WgsRegions` Vietnam WGS-84 accuracy, and `LocationHooks` `NetworkLocationProvider` -> GMS). Note `LocationHooks` `GeocoderProxy` remains `PARTIAL` on Mi 10S (`MetokGeocodeService` retained due to `LocationManagerService` ART inlining) and `SIM_SUCCESS_DIALOG_OFF` is statically verified (off in user prefs); manual NFC POS tap/biometric checks remain in [`docs/PHASE_17_QA_REPORT.md`](PHASE_17_QA_REPORT.md).
+- **`VERIFIED`:** Physically tested and verified on hardware baseline (Mi 10S `thyme` running HyperOS 1.0 China `V816.0.4.0.TGACNXM`, Android 13 / API 33, APatch `115404` + Zygisk Next + LSPosed `v2.2.1` API 102). Prior `1.0.6.1`/`1.0.6.2` baseline hooks are live-verified on Mi 10S; `1.0.8.1` (`vc=149`, merging upstream `1.0.7`+`1.0.8`) has passed clean Gradle Release/Debug/Lint and **15/15 automated suites** (including all 7 API 33 fixes) and awaits final Mi 10S on-device QA validation prior to release publication. Note `LocationHooks` `GeocoderProxy` remains `PARTIAL` on Mi 10S (`MetokGeocodeService` retained due to `LocationManagerService` ART inlining) and `SIM_SUCCESS_DIALOG_OFF` is statically verified (off in user prefs); hardware DSP Hey Google (`trusted_hotword_dsp`) and Qualcomm GPP Super Resolution self-gate to API 34+ / supported hardware.
 - **`PARTIAL`:** Static tests, byte-code analysis, and automated reflection audits pass 100%. Hooks have deterministic fallbacks for APIs absent on that version.
 - **`BUILD_ONLY`:** Fully compiles and passes DEX verification against SDK 36 preview; awaiting physical hardware availability for runtime verification.
 
@@ -56,6 +56,10 @@ Every supported combination has been evaluated across compile compatibility, DEX
 | **Extend Unlock (Smart Lock)** | XSecurity | Fallback | Fallback | Supported | Supported | Supported | Stock Lock Screen |
 | **Universal Quick Reply** | XNotify | Supported | Supported | Supported | Supported | Supported | Stock Notification Action |
 | **Cross-Device Sync (MiLink)** | XNotify | Supported | Supported | Supported | Supported | Supported | Local Notifications only |
+| **Core Patch & Flag Secure** | XSecurity | Guarded | Guarded | **API 33 Adapted** (`1.0.8.1` lazy `Api34StackWalker`/`Api34Walker`) | Native `StackWalker` | Native `StackWalker` | API 33 uses `getStackTrace()` / `AndroidVersionCompat` guards without `<clinit>` crash |
+| **Circle / Lens QS Tiles** | XGoogle | Guarded | Guarded | **API 33 Adapted** (`1.0.8.1` `startActivityAndCollapse(Intent)`) | `PendingIntent` API 34+ | `PendingIntent` API 34+ | Clean API 33 fallback without `NoSuchMethodError` |
+| **Hardware DSP Hey Google & GPP SR** | XGoogle / XSecurity | Off | Off | Self-gated (`API < 34` pruned / non-GPP skipped) | Supported (Qualcomm PAL/GPP) | Supported (Qualcomm PAL/GPP) | Software Hey Google & stock Game Turbo preserved on Mi 10S / HyperOS 1.0 |
+| **XAod, Lock Kits & Super Island** | XAod / XNotify | Off | Off | Best-effort / ROM-dependent (off by default) | Supported | Supported | Off by default; missing HyperOS 2–4 targets fail safely |
 
 ---
 

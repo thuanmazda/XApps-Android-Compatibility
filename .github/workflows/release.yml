@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v1.0.6-thyme-a13.2)'
+        description: 'Release Tag Name (e.g. v1.0.8.1-thyme-a13)'
         required: true
-        default: 'v1.0.6-thyme-a13.2'
+        default: 'v1.0.8.1-thyme-a13'
       release_title:
         description: 'GitHub Release Title'
         required: true
-        default: 'XApps — XSecurity Network & Google Maps Location Hotfix'
+        default: 'XApps 1.0.8.1 — Upstream 1.0.7/1.0.8 Merge & Android 13 Port'
 
 permissions:
   contents: write
@@ -68,9 +68,9 @@ jobs:
 
       - name: Verify Archive Integrity
         run: |
-          unzip -t XApps-1.0.6.2-thyme-a13.zip
-          unzip -t XApps-1.0.6.2-thyme-a13.apk
-          unzip -t XApps-1.0.6.2-thyme-a13-debug.apk
+          unzip -t XApps-1.0.8.1-thyme-a13.zip
+          unzip -t XApps-1.0.8.1-thyme-a13.apk
+          unzip -t XApps-1.0.8.1-thyme-a13-debug.apk
 
       - name: Verify SHA256 Checksums
         run: |
@@ -95,9 +95,9 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            XApps-1.0.6.2-thyme-a13.apk
-            XApps-1.0.6.2-thyme-a13.zip
-            XApps-1.0.6.2-thyme-a13-debug.apk
+            XApps-1.0.8.1-thyme-a13.apk
+            XApps-1.0.8.1-thyme-a13.zip
+            XApps-1.0.8.1-thyme-a13-debug.apk
             SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

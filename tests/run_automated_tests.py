@@ -29,8 +29,9 @@ def resolve_java_tools():
     raise RuntimeError("Could not locate javac/java via JAVA_HOME, PATH, or Android Studio JBR")
 
 def test_xml_files():
-    print("[TEST 1/5] Validating XML permissions and sysconfig files...")
+    print("[TEST 1/15] Validating XML permissions and sysconfig files...")
     xml_dirs = [
+        os.path.join("module", "system", "etc", "permissions"),
         os.path.join("module", "system", "product", "etc", "permissions"),
         os.path.join("module", "system", "product", "etc", "sysconfig"),
         os.path.join("module", "system", "product", "etc", "default-permissions")
@@ -54,9 +55,9 @@ def test_xml_files():
     return True
 
 def test_zip_and_apk_structure(skip_packaged=False):
-    print("[TEST 2/5] Validating release ZIP package and APK integrity...")
-    zip_path = "XApps-1.0.6.2-thyme-a13.zip"
-    apk_path = "XApps-1.0.6.2-thyme-a13.apk"
+    print("[TEST 2/15] Validating release ZIP package and APK integrity...")
+    zip_path = "XApps-1.0.8.1-thyme-a13.zip"
+    apk_path = "XApps-1.0.8.1-thyme-a13.apk"
     asset_zip_path = os.path.join("xgoogle", "src", "main", "assets", "xapps-module.zip")
     
     assert os.path.exists(asset_zip_path), f"Missing {asset_zip_path}"
@@ -64,10 +65,10 @@ def test_zip_and_apk_structure(skip_packaged=False):
     # Always test bundled companion asset ZIP sync (tracked in repo)
     with zipfile.ZipFile(asset_zip_path, 'r') as z:
         assert z.testzip() is None, "Corrupted bundled xapps-module.zip"
-        assert len(z.namelist()) == 35 and "xapps.apk" not in z.namelist(), \
+        assert len(z.namelist()) == 38 and "xapps.apk" not in z.namelist(), \
             f"Unexpected entry count or xapps.apk inside bundled xapps-module.zip: {len(z.namelist())}"
         asset_prop = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in asset_prop and "version=1.0.6.2" in asset_prop and "versionCode=148" in asset_prop, \
+        assert "id=xapps" in asset_prop and "version=1.0.8.1" in asset_prop and "versionCode=149" in asset_prop, \
             f"Bundled xapps-module.zip module.prop mismatch: {asset_prop}"
         assert z.read("module.prop") == open(os.path.join("module", "module.prop"), "rb").read(), \
             "Bundled xapps-module.zip module.prop is out of sync with module/"
@@ -77,7 +78,7 @@ def test_zip_and_apk_structure(skip_packaged=False):
             "Bundled xapps-module.zip status.sh is out of sync with module/"
         assert z.read("customize.sh") == open(os.path.join("module", "customize.sh"), "rb").read(), \
             "Bundled xapps-module.zip customize.sh is out of sync with module/"
-        print("  PASS: Bundled xgoogle/src/main/assets/xapps-module.zip synced with module/.")
+        print("  PASS: Bundled xgoogle/src/main/assets/xapps-module.zip synced with module/ (38 entries).")
 
     if skip_packaged:
         print("  INFO: Skipping packaged root APK/ZIP checks (--skip-packaged / pre-build CI mode).")
@@ -93,18 +94,19 @@ def test_zip_and_apk_structure(skip_packaged=False):
         namelist = z.namelist()
         required_entries = [
             "customize.sh", "boot-completed.sh", "common.sh", "service.sh", "status.sh",
-            "uninstall.sh", "module.prop", "xapps.apk", "META-INF/com/google/android/update-binary"
+            "sync-gpp-games.sh", "system.prop", "uninstall.sh", "module.prop", "xapps.apk",
+            "META-INF/com/google/android/update-binary"
         ]
         for req in required_entries:
             assert req in namelist, f"Missing required file {req} in root module ZIP"
             
         # Verify customize.sh API gate and module.prop version sync
         cust_content = z.read("customize.sh").decode("utf-8")
-        assert 'if [ "$API" -lt 33 ]; then' in cust_content, "customize.sh does not have API 33 gate!"
+        assert '"$API" -lt 33' in cust_content, "customize.sh does not have API 33 gate!"
         prop_content = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in prop_content and "version=1.0.6.2" in prop_content and "versionCode=148" in prop_content, \
+        assert "id=xapps" in prop_content and "version=1.0.8.1" in prop_content and "versionCode=149" in prop_content, \
             f"Root module ZIP module.prop mismatch: {prop_content}"
-        print("  PASS: Root module ZIP structure, version 1.0.6.2 (148), and API 33 gate verified.")
+        print("  PASS: Root module ZIP structure, version 1.0.8.1 (149), and API 33 gate verified.")
         
     # Test APK
     with zipfile.ZipFile(apk_path, 'r') as z:
@@ -224,11 +226,11 @@ public class CoordinateTest {
     return True
 
 def test_shell_script_syntax():
-    print("[TEST 5/5] Testing Shell Script Syntax and Permissions...")
+    print("[TEST 5/15] Testing Shell Script Syntax and Permissions...")
     scripts = [
         "boot-completed.sh", "common.sh", "customize.sh", "grant-google.sh",
         "mount-google.sh", "post-fs-data.sh", "prepare-audio.sh", "service.sh",
-        "setup.sh", "status.sh", "systemize-aa.sh", "uninstall.sh"
+        "setup.sh", "status.sh", "sync-gpp-games.sh", "systemize-aa.sh", "uninstall.sh"
     ]
     for s in scripts:
         path = os.path.join("module", s)
@@ -244,7 +246,7 @@ def test_shell_script_syntax():
     return True
 
 def test_android13_guards():
-    print("[TEST 6/7] Validating Android 13 SDK gates and runtime guards...")
+    print("[TEST 6/15] Validating Android 13 SDK gates and runtime guards...")
     # Check library.gradle
     with open("library.gradle", "r", encoding="utf-8") as f:
         lib_content = f.read()
@@ -257,7 +259,34 @@ def test_android13_guards():
     with open("xgoogle/src/main/java/io/github/leekin2/xgoogle/PasskeyHooks.java", "r", encoding="utf-8") as f:
         passkey_content = f.read()
         assert "supportsCredentialManager" in passkey_content or "android.os.Build.VERSION.SDK_INT < 34" in passkey_content, "PasskeyHooks missing Android 14 SDK guard"
-    print("  PASS: Android 13 SDK gates and Passkey runtime guards verified.")
+    # Check CorePatchHooks.java has no top-level static final StackWalker (API 34+ <clinit> crash on API 33)
+    with open("xsecurity/src/main/java/io/github/leekin2/xsecurity/CorePatchHooks.java", "r", encoding="utf-8") as f:
+        cp_lines = f.readlines()
+        cp_content = "".join(cp_lines)
+        assert "class Api34StackWalker" in cp_content, "CorePatchHooks must isolate StackWalker inside lazy Api34StackWalker holder"
+        assert "Thread.currentThread().getStackTrace()" in cp_content, "CorePatchHooks missing API 33 stacktrace fallback"
+        for line in cp_lines:
+            if line.startswith("    private static final StackWalker"):
+                raise AssertionError(f"CorePatchHooks has top-level static final StackWalker: {line.strip()}")
+    # Check FlagSecureHooks.java has no top-level static final StackWalker (API 34+ <clinit> crash on API 33)
+    with open("xsecurity/src/main/java/io/github/leekin2/xsecurity/FlagSecureHooks.java", "r", encoding="utf-8") as f:
+        fs_lines = f.readlines()
+        fs_content = "".join(fs_lines)
+        assert "class Api34Walker" in fs_content, "FlagSecureHooks must isolate StackWalker inside lazy Api34Walker holder"
+        for line in fs_lines:
+            if line.startswith("    private static final StackWalker"):
+                raise AssertionError(f"FlagSecureHooks has top-level static final StackWalker: {line.strip()}")
+    # Check CompanionInstaller.java avoids Java 15/API 34+ String.formatted()
+    with open("xgoogle/src/main/java/io/github/leekin2/xgoogle/CompanionInstaller.java", "r", encoding="utf-8") as f:
+        ci_content = f.read()
+        assert ".formatted(" not in ci_content, "CompanionInstaller.java must not use API 34+ String.formatted()"
+    # Check CircleTileService & LensTileService guard API 34+ startActivityAndCollapse(PendingIntent)
+    for tile_file in ("CircleTileService.java", "LensTileService.java"):
+        with open(os.path.join("xgoogle", "src", "main", "java", "io", "github", "leekin2", "xgoogle", tile_file), "r", encoding="utf-8") as f:
+            tile_content = f.read()
+            assert "Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE" in tile_content, \
+                f"{tile_file} must guard startActivityAndCollapse(PendingIntent) on API 34+"
+    print("  PASS: Android 13 SDK gates, lazy API 34 StackWalker holders, and API 33 tile/String guards verified.")
     return True
 
 def test_hook_validation():
@@ -419,6 +448,32 @@ def test_phase11_cross_version():
     print("  PASS: Phase 11 Cross-Version Compatibility Testing verified.")
     return True
 
+def test_icon_server():
+    print("[TEST 15/15] Running XNotify IconServerTest (protocol, DoS & shutdown)...")
+    javac, java = resolve_java_tools()
+
+    test_dir = os.path.join("tests", "icon-server")
+    compile_cmd = [
+        javac, "-d", test_dir,
+        "xnotify/src/main/java/io/github/leekin2/xnotify/IconServer.java",
+        os.path.join(test_dir, "IconServerTest.java")
+    ]
+    res = subprocess.run(compile_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"IconServerTest compilation failed: {res.stderr}"
+
+    run_cmd = [java, "-cp", test_dir, "io.github.leekin2.xnotify.IconServerTest"]
+    res = subprocess.run(run_cmd, capture_output=True, text=True)
+    assert res.returncode == 0, f"IconServerTest execution failed: {res.stderr}\n{res.stdout}"
+    assert "IconServer tests passed" in res.stdout, f"IconServerTest missing pass marker: {res.stdout}"
+    print("  PASS: IconServerTest passed.")
+
+    for f in os.listdir(test_dir):
+        if f.endswith(".class"):
+            os.remove(os.path.join(test_dir, f))
+    if os.path.exists(os.path.join(test_dir, "io")):
+        shutil.rmtree(os.path.join(test_dir, "io"), ignore_errors=True)
+    return True
+
 if __name__ == "__main__":
     skip_packaged = "--skip-packaged" in sys.argv or os.environ.get("CI_SKIP_PACKAGED") == "1"
     print("==================================================")
@@ -439,6 +494,7 @@ if __name__ == "__main__":
     ok = ok and test_phase9_root_audit()
     ok = ok and test_phase10_multi_rom()
     ok = ok and test_phase11_cross_version()
+    ok = ok and test_icon_server()
     print("==================================================")
     if ok:
         print("ALL TESTS PASSED SUCCESSFULLY.")

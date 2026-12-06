@@ -121,6 +121,9 @@ class Texts internal constructor(private val resources: Resources) {
     val disabledMessage = resources.getString(R.string.disabled_message)
     val installedTitle = resources.getString(R.string.installed_title)
     val installedMessage = resources.getString(R.string.installed_message)
+    val googleMountTitle = resources.getString(R.string.google_mount_title)
+    val googleMountSummary = resources.getString(R.string.google_mount_summary)
+    val googleMountError = resources.getString(R.string.google_mount_error)
     val companionUpdateTitle = resources.getString(R.string.companion_update_title)
     val companionNotMountedHint = resources.getString(R.string.companion_not_mounted_hint)
     val companionUpdateMessage = resources.getString(R.string.companion_update_message)
@@ -202,7 +205,7 @@ class Texts internal constructor(private val resources: Resources) {
 private val loaded = java.util.concurrent.ConcurrentHashMap<AppLanguage, Texts>()
 
 /** Every screen asks on each recomposition; the strings of a language are read once. */
-fun textsFor(context: Context, language: AppLanguage): Texts = loaded.getOrPut(language) {
+fun textsFor(context: Context, language: AppLanguage): Texts = loaded.computeIfAbsent(language) {
     val app = context.applicationContext ?: context
     val configuration = Configuration(app.resources.configuration).apply {
         setLocale(Locale.forLanguageTag(language.code))

@@ -132,7 +132,7 @@ public final class MapsLocationHotfixTest {
 
     private static void testHookContracts() throws IOException {
         String timeline = read("xgoogle/src/main/java/io/github/leekin2/xgoogle/TimelineHooks.java");
-        check(timeline.contains("if (!Gcj02.applies(lat, lng)) return value;"),
+        check(timeline.contains("!Gcj02.applies(lat, lng)) return value;"),
                 "TimelineHooks.shifted must return original value untouched when !Gcj02.applies");
         check(timeline.contains("if (!Gcj02.applies(lat, lng)) return chain.proceed();"),
                 "TimelineHooks.shiftTimelinePoints must proceed untouched when !Gcj02.applies");
@@ -143,8 +143,9 @@ public final class MapsLocationHotfixTest {
         check(location.contains("com.android.server.location.provider.proxy.ProxyLocationProvider")
                         && location.contains("com.android.server.location.provider.proxy.ProxyGeocodeProvider"),
                 "LocationHooks must retain ProxyLocationProvider and ProxyGeocodeProvider");
-        check(location.contains("hooks.deoptimizeCallers(type, \"createAndRegister\", \"create\")"),
-                "LocationHooks must deoptimize createAndRegister/create callers");
+        check(location.contains("method.getName().startsWith(\"create\")")
+                        && location.contains("hooks.deoptimize(method)"),
+                "LocationHooks must deoptimize create* callers (including createAndRegister and create)");
 
         String passkey = read("xgoogle/src/main/java/io/github/leekin2/xgoogle/PasskeyHooks.java");
         int hookSecIdx = passkey.indexOf("private static void hookSecurity(");

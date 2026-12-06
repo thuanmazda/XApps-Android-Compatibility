@@ -43,7 +43,7 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run Master 14-Suite Automated Regression Runner (Pre-Build)
+      - name: Run Master 15-Suite Automated Regression Runner (Pre-Build)
         run: |
           python tests/run_automated_tests.py --skip-packaged
 
@@ -98,14 +98,14 @@ jobs:
 
       - name: Validate Archive Integrity
         run: |
-          unzip -t XApps-1.0.6.2-thyme-a13.zip
-          unzip -t XApps-1.0.6.2-thyme-a13.apk
-          unzip -t XApps-1.0.6.2-thyme-a13-debug.apk
+          unzip -t XApps-1.0.8.1-thyme-a13.zip
+          unzip -t XApps-1.0.8.1-thyme-a13.apk
+          unzip -t XApps-1.0.8.1-thyme-a13-debug.apk
 
       - name: Generate and Verify SHA-256 Checksums
         run: |
           sha256sum -c SHA256SUMS.txt
-          sha256sum XApps-1.0.6.2-thyme-a13.apk XApps-1.0.6.2-thyme-a13-debug.apk XApps-1.0.6.2-thyme-a13.zip > GITHUB_SHA256SUMS.txt
+          sha256sum XApps-1.0.8.1-thyme-a13.apk XApps-1.0.8.1-thyme-a13-debug.apk XApps-1.0.8.1-thyme-a13.zip > GITHUB_SHA256SUMS.txt
           cat GITHUB_SHA256SUMS.txt
 
       - name: Upload Build Artifacts

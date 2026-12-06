@@ -4,7 +4,7 @@
 [![Android](https://img.shields.io/badge/Android-11%20to%2016%20(API%2030--36)-green.svg)](docs/COMPATIBILITY_MATRIX.md)
 [![Xiaomi ROM](https://img.shields.io/badge/Xiaomi-MIUI%2013%20--%20HyperOS%203.0-orange.svg)](docs/COMPATIBILITY_MATRIX.md)
 [![Device Baseline](https://img.shields.io/badge/Baseline-Xiaomi%20Mi%2010S%20(thyme)-red.svg)](docs/RELEASE_NOTES.md)
-[![Automated Tests](https://img.shields.io/badge/Tests-14%2F14%20Passing-brightgreen.svg)](tests/)
+[![Automated Tests](https://img.shields.io/badge/Tests-15%2F15%20Passing-brightgreen.svg)](tests/)
 
 **Unified Xiaomi system integration suite combining XGoogle, XSecurity, and XNotify into a single high-performance LSPosed module and root companion.**
 
@@ -20,7 +20,7 @@ XApps Android Compatibility Edition is a collaborative open-source evolution of 
 - **Port Maintainer & Compatibility Editor:** **[@thuanmazda](https://github.com/thuanmazda)**
   - Android 13 (`minSdk 33`) compatibility port for **Xiaomi Mi 10S (`thyme`)** on HyperOS 1.0 (`V816.0.4.0.TGACNXM`).
   - Architecture of the **Multi-ROM Compatibility Engine** spanning 5 Xiaomi generations (MIUI 13 through HyperOS 3.0 / Android 11 to 16).
-  - VersionAwareHookRegistry, DynamicResourceResolver, root module minimization, and unified 14-suite automated test harness.
+  - VersionAwareHookRegistry, DynamicResourceResolver, root module minimization, upstream 1.0.7/1.0.8 API 33 adaptations, and unified 15-suite automated test harness.
 
 *Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE), [NOTICE](NOTICE), and [CREDITS.md](CREDITS.md) for complete details.*
 
@@ -96,19 +96,19 @@ XApps supports two distinct installation topologies:
 ### Mode A: Root Companion Mode (Recommended)
 *Installs the APK, automatically enables LSPosed hooks, registers recommended app scopes, and sets up privileged GMS permissions.*
 
-1. Download `XApps-1.0.6.2-thyme-a13.zip` from [Releases (`v1.0.6-thyme-a13.2`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.2).
+1. Download `XApps-1.0.8.1-thyme-a13.zip` from [Releases (`v1.0.8.1-thyme-a13`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.8.1-thyme-a13).
 2. Open your root manager (**KernelSU**, **APatch**, or **Magisk**).
-3. Flash `XApps-1.0.6.2-thyme-a13.zip` via the Modules tab.
+3. Flash `XApps-1.0.8.1-thyme-a13.zip` via the Modules tab.
 4. Reboot the device.
 5. Launch **XApps**, configure your desired features, and grant optional permissions.
 
 ### Mode B: APK-Only Mode (Zero-Overlay / Maximum Security)
 *Ideal for users who prioritize root-safety, Mobile Banking compatibility, and zero system partition modifications.*
 
-1. Download `XApps-1.0.6.2-thyme-a13.apk` from [Releases (`v1.0.6-thyme-a13.2`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.2).
-2. Install the APK normally via your file manager or ADB (signature-compatible in-place upgrade over `v1.0.6-thyme-a13` / `v1.0.6-thyme-a13.1`):
+1. Download `XApps-1.0.8.1-thyme-a13.apk` from [Releases (`v1.0.8.1-thyme-a13`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.8.1-thyme-a13).
+2. Install the APK normally via your file manager or ADB (signature-compatible in-place upgrade over `v1.0.6-thyme-a13*`):
    ```bash
-   adb install -r XApps-1.0.6.2-thyme-a13.apk
+   adb install -r XApps-1.0.8.1-thyme-a13.apk
    ```
 3. Open **LSPosed Manager**, locate **XApps**, and enable the module.
 4. Configure the LSPosed Scope according to your enabled features (see table below).
@@ -136,17 +136,17 @@ XApps supports two distinct installation topologies:
 
 ---
 
-## Verified Release Artifacts (`v1.0.6-thyme-a13.2` / `1.0.6.2`)
+## Verified Release Artifacts (`v1.0.8.1-thyme-a13` / `1.0.8.1`)
 
 | File Name | Format | Exact Size | SHA-256 Checksum |
 | :--- | :--- | :--- | :--- |
-| **`XApps-1.0.6.2-thyme-a13.apk`** | Release APK (R8-minified, `versionCode=148`) | 9,135,036 B (~8.71 MiB) | `BB0F5DFB87FB52A71F512D0D1DC6FE38DA0DD2EA89898D32391F5E793F7D4CBB` |
-| **`XApps-1.0.6.2-thyme-a13.zip`** | Root Module ZIP (`id=xapps`, `versionCode=148`) | 11,357,071 B (~10.83 MiB) | `47A641E54CB163B4EC4E195C7D4443DF45267D77808707E98BFA34D38A1E8018` |
-| **`XApps-1.0.6.2-thyme-a13-debug.apk`** | Debug APK (unstripped symbols) | 76,413,880 B (~72.87 MiB) | `D61492FFACE6814A349A92A48AE3F46D69DAB75F874A374AAF37583C2350147A` |
+| **`XApps-1.0.8.1-thyme-a13.apk`** | Release APK (R8-minified, `versionCode=149`) | 9,530,636 B (~9.09 MiB) | `E671B462287A4E8A34B808C115A158CB4897CFB1E8EC1A02CD6D163E3740E6B2` |
+| **`XApps-1.0.8.1-thyme-a13.zip`** | Root Module ZIP (`id=xapps`, `versionCode=149`) | 11,567,159 B (~11.03 MiB) | `AE75CDEEBA4170A35A3CDE80C1AD7A0BE13B958C8562A3278314CC453FF6A299` |
+| **`XApps-1.0.8.1-thyme-a13-debug.apk`** | Debug APK (unstripped symbols) | 77,235,811 B (~73.66 MiB) | `5AFBEEEB74E4F68B9EBF04E14487F4784B99E19BA439DB4F05FC45FFB654AEBA` |
 
 Verify checksums using PowerShell or bash:
 ```powershell
-Get-FileHash -Algorithm SHA256 XApps-1.0.6.2-thyme-a13.apk
+Get-FileHash -Algorithm SHA256 XApps-1.0.8.1-thyme-a13.apk
 ```
 
 ---

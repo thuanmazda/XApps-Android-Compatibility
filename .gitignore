@@ -4,6 +4,7 @@ build/
 local.properties
 /*.apk
 /*.zip
+DEVIR.md
 release_out/
 
 # IDE files
@@ -19,4 +20,3 @@ release_out/
 *.p12
 *.pk8
 secrets.properties
-

@@ -18,8 +18,8 @@ def package_release():
     
     assert os.path.exists(release_src_apk), f"Release source APK missing: {release_src_apk}"
     
-    dest_release_apk = "XApps-1.0.6.2-thyme-a13.apk"
-    dest_debug_apk = "XApps-1.0.6.2-thyme-a13-debug.apk"
+    dest_release_apk = "XApps-1.0.8.1-thyme-a13.apk"
+    dest_debug_apk = "XApps-1.0.8.1-thyme-a13-debug.apk"
     
     shutil.copy2(release_src_apk, dest_release_apk)
     if os.path.exists(debug_src_apk):
@@ -28,7 +28,7 @@ def package_release():
     if os.path.exists(dest_debug_apk):
         print(f"  Debug APK:   {dest_debug_apk} ({os.path.getsize(dest_debug_apk):,} bytes)")
     
-    dest_zip = "XApps-1.0.6.2-thyme-a13.zip"
+    dest_zip = "XApps-1.0.8.1-thyme-a13.zip"
     module_dir = "module"
     
     # Create Magisk / KernelSU / APatch root module ZIP containing the release APK
@@ -54,8 +54,8 @@ def package_release():
         assert "module.prop" in namelist, "Missing module.prop in root module ZIP"
         prop_text = z.read("module.prop").decode("utf-8")
         assert "id=xapps" in prop_text, "module.prop id mismatch"
-        assert "version=1.0.6.2" in prop_text, "module.prop version mismatch"
-        assert "versionCode=148" in prop_text, "module.prop versionCode mismatch"
+        assert "version=1.0.8.1" in prop_text, "module.prop version mismatch"
+        assert "versionCode=149" in prop_text, "module.prop versionCode mismatch"
         
     with zipfile.ZipFile(dest_release_apk, 'r') as z:
         assert z.testzip() is None, "Release APK file corruption detected!"

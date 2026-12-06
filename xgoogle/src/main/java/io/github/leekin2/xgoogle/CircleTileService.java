@@ -5,8 +5,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import android.util.Log;
 
 /**
  * Control center tile that opens Circle to Search. Only the system can start it, so the tile asks
@@ -35,9 +37,22 @@ public final class CircleTileService extends TileService {
                 Intent lens = new Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens"))
                         .setPackage("com.google.android.googlequicksearchbox")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivityAndCollapse(PendingIntent.getActivity(CircleTileService.this, 0, lens,
-                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                try {
+                    launchAndCollapse(lens);
+                } catch (Throwable failure) {
+                    Log.w("XGoogle", "Circle tile fallback unavailable", failure);
+                }
             }
         }, null, 0, null, null);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void launchAndCollapse(Intent intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else {
+            startActivityAndCollapse(intent);
+        }
     }
 }

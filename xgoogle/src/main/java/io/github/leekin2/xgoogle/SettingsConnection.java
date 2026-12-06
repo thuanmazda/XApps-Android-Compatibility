@@ -2,54 +2,71 @@ package io.github.leekin2.xgoogle;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** One process listener; activities are never retained by the framework service. */
 final class SettingsConnection {
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean registered = new AtomicBoolean();
     private static WeakReference<MainActivity> activity = new WeakReference<>(null);
-    private static XposedService service;
-    private static boolean registered;
+    private static volatile XposedService service;
 
     /** Scopes added after the first release; LSPosed does not add them to existing installs. */
     private static final String[] LATER_SCOPES = {"com.miui.securitycore", "com.android.camera"};
-    private static Context app;
-    private static boolean walletScopeRequestedThisSession;
+    private static volatile Context app;
+    private static volatile boolean walletScopeRequestedThisSession;
 
     /** From the application: connect early so missing scopes are offered even without the UI. */
-    static synchronized void start(Context context) {
+    static void start(Context context) {
         app = context.getApplicationContext();
         register();
     }
 
-    static synchronized void connect(MainActivity value) {
-        activity = new WeakReference<>(value);
+    static void connect(MainActivity value) {
+        XposedService current;
+        synchronized (SettingsConnection.class) {
+            activity = new WeakReference<>(value);
+            current = service;
+        }
         register();
-        value.onFrameworkChanged(service);
+        // Re-read in case register() synchronously delivered an already-bound service.
+        XposedService latest = service;
+        if (latest == current) value.onFrameworkChanged(latest);
     }
 
     private static void register() {
-        if (!registered) {
-            registered = true;
+        if (registered.compareAndSet(false, true)) {
             io.github.leekin2.xapps.common.ServiceHub.register(new XposedServiceHelper.OnServiceListener() {
                 @Override public void onServiceBind(XposedService value) { update(value); }
-                @Override public void onServiceDied(XposedService value) { update(null); }
+                @Override public void onServiceDied(XposedService value) {
+                    synchronized (SettingsConnection.class) {
+                        if (service != value) return;
+                    }
+                    update(null);
+                }
             });
         }
     }
 
-    private static synchronized void update(XposedService value) {
-        service = value;
+    private static void update(XposedService value) {
+        MainActivity target;
+        synchronized (SettingsConnection.class) {
+            service = value;
+            target = activity.get();
+        }
         if (value != null) {
             moveSettingsGroup(value);
             requestLaterScopes(value);
             dropIntegrityScopes(value, null);
         }
-        MainActivity target = activity.get();
         if (target != null) target.runOnUiThread(() -> target.onFrameworkChanged(value));
     }
 
@@ -90,13 +107,18 @@ final class SettingsConnection {
     /** LSPosed shows a one-tap approval notice; asked once per version so a "no" is not repeated. */
     private static void requestLaterScopes(XposedService value) {
         try {
-            if (app == null) return;
+            Context context = app;
+            if (context == null) return;
             List<String> scope = value.getScope();
             List<String> missing = new ArrayList<>();
-            for (String s : LATER_SCOPES) if (!scope.contains(s)) missing.add(s);
+            for (String s : LATER_SCOPES) {
+                if (scope.contains(s)) continue;
+                try { context.getPackageManager().getPackageInfo(s, 0); missing.add(s); }
+                catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) { }
+            }
             if (!missing.isEmpty()) {
-                SharedPreferences prefs = app.getSharedPreferences("xgoogle_scope", Context.MODE_PRIVATE);
-                long version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
+                SharedPreferences prefs = context.getSharedPreferences("xgoogle_scope", Context.MODE_PRIVATE);
+                long version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
                 if (prefs.getLong("asked", 0) != version) {
                     value.requestScope(missing, new XposedService.OnScopeEventListener() {
                         @Override public void onScopeRequestApproved(List<String> approved) {
@@ -119,14 +141,15 @@ final class SettingsConnection {
      * is enabled (e.g., after Google Wallet is reinstalled), without permanently marking asked on denial.
      */
     private static void requestMissingWalletScope(XposedService value, List<String> scope) {
-        if (app == null || walletScopeRequestedThisSession) return;
+        Context context = app;
+        if (context == null || walletScopeRequestedThisSession) return;
         try {
             SharedPreferences remote = value.getRemotePreferences(FeatureConfig.GROUP);
             boolean walletEnabled = remote.getBoolean(
                     FeaturePolicy.WALLET, FeaturePolicy.defaultValue(FeaturePolicy.WALLET));
             if (!walletEnabled || scope.contains(WalletPowerPolicy.WALLET_PACKAGE)) return;
             try {
-                app.getPackageManager().getPackageInfo(WalletPowerPolicy.WALLET_PACKAGE, 0);
+                context.getPackageManager().getPackageInfo(WalletPowerPolicy.WALLET_PACKAGE, 0);
             } catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) {
                 return;
             }
@@ -151,7 +174,7 @@ final class SettingsConnection {
      * keeps them ticked. Being hooked inside Play services can cost the Play Integrity verdicts,
      * so without Timeline they are taken out of the scope. [timeline] null reads the saved switch.
      */
-    static synchronized void dropIntegrityScopes(XposedService value, Boolean timeline) {
+    static void dropIntegrityScopes(XposedService value, Boolean timeline) {
         XposedService current = value != null ? value : service;
         if (current == null) return;
         try {
@@ -176,10 +199,9 @@ final class SettingsConnection {
      * switch is saved either way. LSPosed cannot add the system framework from a
      * request, so a missing "system" is only reported.
      */
-    static synchronized void requestScopes(Context context, String feature, java.util.function.Consumer<ScopeResult> done) {
+    static void requestScopes(Context context, String feature, java.util.function.Consumer<ScopeResult> done) {
         XposedService current = service;
         if (current == null) { Log.i("XGoogle", "Scope check for " + feature + " skipped: LSPosed not connected"); return; }
-        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         try {
             List<String> scope = current.getScope();
             boolean systemMissing = false;
@@ -192,15 +214,15 @@ final class SettingsConnection {
             }
             ScopeResult after = systemMissing ? ScopeResult.SYSTEM_MISSING : ScopeResult.OK;
             Log.i("XGoogle", "Scope check for " + feature + ": missing=" + missing + " systemMissing=" + systemMissing);
-            if (missing.isEmpty()) { if (systemMissing) main.post(() -> done.accept(after)); return; }
+            if (missing.isEmpty()) { if (systemMissing) MAIN.post(() -> done.accept(after)); return; }
             current.requestScope(missing, new XposedService.OnScopeEventListener() {
                 @Override public void onScopeRequestApproved(List<String> approved) {
                     Log.i("XGoogle", "Scope request approved: " + approved);
-                    main.post(() -> done.accept(after));
+                    MAIN.post(() -> done.accept(after));
                 }
                 @Override public void onScopeRequestFailed(String message) {
                     Log.w("XGoogle", "Scope request failed: " + message);
-                    main.post(() -> done.accept(ScopeResult.DENIED));
+                    MAIN.post(() -> done.accept(ScopeResult.DENIED));
                 }
             });
         } catch (Throwable t) {
@@ -208,8 +230,11 @@ final class SettingsConnection {
         }
     }
 
-    static synchronized List<String> currentScope() {
-        return service == null ? null : service.getScope();
+    static List<String> currentScope() {
+        XposedService current = service;
+        if (current == null) return null;
+        try { return current.getScope(); }
+        catch (Throwable t) { Log.w("XGoogle", "Reading LSPosed scope failed", t); return null; }
     }
 
     static synchronized XposedService currentService() {
