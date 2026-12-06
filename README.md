@@ -72,13 +72,13 @@ XApps consists of three modular subsystems. Each can be independently toggled fr
 - **Circle to Search (Omni):** Long-press navigation handle or pill to trigger visual search, with automated Android 13 `SurfaceControl`/`UiAutomation` screenshot fallback.
 - **Google Lens Camera Integration:** Dynamic resource scanner injects Lens trigger into Xiaomi Camera (`com.android.camera`) v4.5 and v5.0+ without crashing.
 - **Voice Match & Hey Google:** Native GMS hotword integration without background recording or battery drain.
-- **Google Services China Unlocks:** Removes region restrictions on Google Services Framework, Google Photos unlimited cloud storage profile spoofing, and Google Maps Timeline tracking fix.
+- **Google Services China Unlocks & Maps Boundary (`v1.0.6-thyme-a13.2` / `1.0.6.2` Hotfix):** Removes region restrictions on Google Services Framework, Google Photos unlimited storage profile spoofing, Google Maps Timeline tracking with an accurate OpenStreetMap Mainland China + Hainan GCJ-02 boundary polygon (`WgsRegions.inMainlandChina`, leaving Vietnam and all non-Mainland regions unperturbed WGS-84), Android 13 `GeocoderProxy` deoptimization in `LocationHooks`, and an API 34+ `PasskeyHooks.hookSecurity` guard eliminating `IllegalAccessError` in SecurityCenter on Android 13.
 
 ### 2. XSecurity
-- **SecurityCenter Unlocks:** Non-intrusive hook layer removing application install delays and app-to-app launch confirmation prompts.
+- **SecurityCenter Unlocks:** Non-intrusive hook layer removing application install delays, app-to-app launch confirmation prompts, and SIM verification success dialogs (`BOOT | MAIN` process mask + superclass `onCreate` lookup in `1.0.6.2`).
 - **Game Turbo & Performance:** Unlocks high refresh rate profiles and video toolbox shortcuts while respecting Xiaomi hardware limits.
 - **Authentic Battery Health:** Queries kernel sysfs nodes (`/sys/class/power_supply/bms/`) and `IBatteryStats` for genuine battery capacity telemetry; strictly prohibits fabricated health percentages.
-- **VoLTE & VoNR Modern Carrier Telemetry:** Verified IMS/modem status without false advertising on unsupported modems.
+- **Global VoLTE / VoNR Icons, SIM Menus & Control Center Data Usage (`v1.0.6-thyme-a13.2` / `1.0.6.2` Hotfix):** Adds HyperOS 1.0 (API 33) `ImsIconHooks` fallback for global VoLTE/VoNR status bar icons alongside HyperOS 2–4 hooks, extends `PhoneHooks` with 5G/VoNR CarrierConfig display keys while strictly respecting SA/VoNR hardware support, restores Control Center monthly mobile data usage (displayed on the Mobile Data tile while Mobile Data is **ON**), cleans up API 33 `PrivacyHooks` optional-target logging, and adds parasitic LSPosed 2.x + SystemUI/Phone restart support.
 - **Find Device Worldwide Fix:** Overcomes Baidu Map regional limitations, delivering instant street address reporting to `i.mi.com/find`.
 - **System Tweaks:** Seconds on status bar clock, Extend Unlock (Smart Lock) restoration, and touch-blocking fix for Google motion cues.
 
@@ -96,19 +96,19 @@ XApps supports two distinct installation topologies:
 ### Mode A: Root Companion Mode (Recommended)
 *Installs the APK, automatically enables LSPosed hooks, registers recommended app scopes, and sets up privileged GMS permissions.*
 
-1. Download `XApps-1.0.6.1-thyme-a13.zip` from [Releases (`v1.0.6-thyme-a13.1`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.1).
+1. Download `XApps-1.0.6.2-thyme-a13.zip` from [Releases (`v1.0.6-thyme-a13.2`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.2).
 2. Open your root manager (**KernelSU**, **APatch**, or **Magisk**).
-3. Flash `XApps-1.0.6.1-thyme-a13.zip` via the Modules tab.
+3. Flash `XApps-1.0.6.2-thyme-a13.zip` via the Modules tab.
 4. Reboot the device.
 5. Launch **XApps**, configure your desired features, and grant optional permissions.
 
 ### Mode B: APK-Only Mode (Zero-Overlay / Maximum Security)
 *Ideal for users who prioritize root-safety, Mobile Banking compatibility, and zero system partition modifications.*
 
-1. Download `XApps-1.0.6.1-thyme-a13.apk` from [Releases (`v1.0.6-thyme-a13.1`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.1).
-2. Install the APK normally via your file manager or ADB (signature-compatible in-place upgrade over `v1.0.6-thyme-a13`):
+1. Download `XApps-1.0.6.2-thyme-a13.apk` from [Releases (`v1.0.6-thyme-a13.2`)](https://github.com/thuanmazda/XApps-Android-Compatibility/releases/tag/v1.0.6-thyme-a13.2).
+2. Install the APK normally via your file manager or ADB (signature-compatible in-place upgrade over `v1.0.6-thyme-a13` / `v1.0.6-thyme-a13.1`):
    ```bash
-   adb install -r XApps-1.0.6.1-thyme-a13.apk
+   adb install -r XApps-1.0.6.2-thyme-a13.apk
    ```
 3. Open **LSPosed Manager**, locate **XApps**, and enable the module.
 4. Configure the LSPosed Scope according to your enabled features (see table below).
@@ -120,30 +120,33 @@ XApps supports two distinct installation topologies:
 
 | Target Package | Recommended For | Subsystem |
 | :--- | :--- | :--- |
-| `android` (System Framework) | Power key Assistant & Wallet double-press, Smart Lock, system hooks | XGoogle / XSecurity |
-| `com.android.systemui` | Circle to Search, navigation bar, Wallet shortcut receiver, clock seconds | XGoogle / XSecurity |
+| `android` (System Framework) | Power key Assistant & Wallet double-press, Location/Geocoder selection, Smart Lock, system hooks | XGoogle / XSecurity |
+| `com.android.systemui` | Circle to Search, navigation bar, Wallet shortcut receiver, Global VoLTE/VoNR icons, Control Center data usage, clock seconds | XGoogle / XSecurity |
+| `com.android.phone` | VoLTE / VoWiFi / VoNR SIM settings menus & CarrierConfig overrides | XSecurity |
+| `com.google.android.apps.maps` | Google Maps Timeline & Mainland-only GCJ-02 boundary (`1.0.6.2` hotfix) | XGoogle |
 | `com.google.android.apps.walletnfcrel` | Google Wallet lock-screen QuickDraw preview & auth prompt *(required when Wallet switch is enabled)* | XGoogle |
-| `com.miui.securitycenter` | SecurityCenter unlocks, Game Turbo, battery stats | XSecurity |
+| `com.miui.securitycenter` | SecurityCenter unlocks, Per-App Network Controls, Data Usage provider, Game Turbo, battery stats | XSecurity |
 | `com.miui.powerkeeper` | Refresh rate lock, performance profile fixes | XSecurity |
 | `com.android.camera` | Google Lens camera shortcut injection | XGoogle |
 | `com.google.android.googlequicksearchbox` | Google Assistant, Gemini, Hey Google | XGoogle |
 | `com.google.android.apps.photos` | Unlimited Google Photos backup profile | XGoogle |
 | `com.xiaomi.finddevice` | Worldwide street address reporting fix | XSecurity |
 | `com.miui.securityadd` | Game Turbo in-game sidebar tools | XSecurity |
+| `com.mobiletools.systemhelper`, `com.miui.systemAdSolution` | Optional XSecurity Privacy switches *(Note: `com.xiaomi.registration` & `com.miui.misightservice` are absent on Mi 10S HyperOS 1.0 China)* | XSecurity |
 
 ---
 
-## Verified Release Artifacts (`v1.0.6-thyme-a13.1` / `1.0.6.1`)
+## Verified Release Artifacts (`v1.0.6-thyme-a13.2` / `1.0.6.2`)
 
 | File Name | Format | Exact Size | SHA-256 Checksum |
 | :--- | :--- | :--- | :--- |
-| **`XApps-1.0.6.1-thyme-a13.apk`** | Release APK (R8-minified, `versionCode=147`) | 9,085,880 B (~8.66 MiB) | `276CE02122B22B1D701913C0483B8936FDF0FFC81272364F1BA45EB86A4994B6` |
-| **`XApps-1.0.6.1-thyme-a13.zip`** | Root Module ZIP (`id=xapps`, `versionCode=147`) | 11,333,889 B (~10.81 MiB) | `348EE7916E25F2D0660A13E4D82571EF066199A0D0EC839C761A6509DF6D9E0F` |
-| **`XApps-1.0.6.1-thyme-a13-debug.apk`** | Debug APK (unstripped symbols) | 76,348,336 B (~72.81 MiB) | `7A188E86490DE0569836968E713D5B80E1E116F0FAA37353B037D2C9C3488C51` |
+| **`XApps-1.0.6.2-thyme-a13.apk`** | Release APK (R8-minified, `versionCode=148`) | 9,135,036 B (~8.71 MiB) | `BB0F5DFB87FB52A71F512D0D1DC6FE38DA0DD2EA89898D32391F5E793F7D4CBB` |
+| **`XApps-1.0.6.2-thyme-a13.zip`** | Root Module ZIP (`id=xapps`, `versionCode=148`) | 11,357,071 B (~10.83 MiB) | `47A641E54CB163B4EC4E195C7D4443DF45267D77808707E98BFA34D38A1E8018` |
+| **`XApps-1.0.6.2-thyme-a13-debug.apk`** | Debug APK (unstripped symbols) | 76,413,880 B (~72.87 MiB) | `D61492FFACE6814A349A92A48AE3F46D69DAB75F874A374AAF37583C2350147A` |
 
 Verify checksums using PowerShell or bash:
 ```powershell
-Get-FileHash -Algorithm SHA256 XApps-1.0.6.1-thyme-a13.apk
+Get-FileHash -Algorithm SHA256 XApps-1.0.6.2-thyme-a13.apk
 ```
 
 ---
@@ -156,17 +159,22 @@ Get-FileHash -Algorithm SHA256 XApps-1.0.6.1-thyme-a13.apk
 - Verify that the XGoogle master switch and "Power button Assistant" switch are turned on.
 
 ### 2. Google Wallet double-press power button notes & known limitations
-- Enable **Google Wallet** inside **XApps → XGoogle → Lock screen shortcuts → Google Wallet** and perform a full reboot after updating so `system_server` loads the `1.0.6.1` HyperOS 1.0 hooks.
+- Enable **Google Wallet** inside **XApps → XGoogle → Lock screen shortcuts → Google Wallet** and perform a full reboot after updating so `system_server` loads the HyperOS 1.0 hooks.
 - Ensure `android` (`system_server`), `com.android.systemui`, and `com.google.android.apps.walletnfcrel` are checked in LSPosed scope.
 - **Known limitation (HyperOS 1.0):** HyperOS's native Settings picker entry (`PowerKeyWalletOption` / `DoubleClickPowerKeySettingsActivity`) is **HyperOS 2+ only**. On HyperOS 1.0, Google Wallet will not appear inside HyperOS's system double-press picker UI — instead, toggle Google Wallet directly inside XApps, which manages `double_click_power_key=launch_QAW_wallet` and restores your previous setting when turned off.
 - **Manual checks:** Lock-screen/screen-off QuickDraw launch, single-press/disabled fallback, auth preservation, and reboot persistence are live-verified on Mi 10S HyperOS 1.0 (`docs/PHASE_17_QA_REPORT.md`); physical biometric/NFC POS tap-to-pay and in-app toggle round-trip remain on the user checklist.
 
-### 3. Circle to Search does not activate
+### 3. VoLTE / VoNR status bar icons, Control Center Data Usage & Google Maps (`1.0.6.2` Hotfix)
+- **VoLTE / VoNR Icons (`ImsIconHooks` & `PhoneHooks`):** Ensure `com.android.systemui` and `com.android.phone` are in LSPosed scope and restart both (or reboot). VoNR switches and status bar icons strictly follow modem SA + VoNR hardware capability and active IMS registration; icons are never faked when unregistered.
+- **Control Center Data Usage (`DATA_USAGE`):** Ensure `com.miui.securitycenter` (including `.remote`) is in scope; on HyperOS 1.0 Control Center, monthly data usage renders on the Mobile Data tile **only while Mobile Data is ON**.
+- **Google Maps Location (`TimelineHooks` / `Gcj02` / `LocationHooks`):** In `1.0.6.2`, GCJ-02 coordinate shifting applies strictly inside Mainland China + Hainan (excluding HK/Macao/Taiwan), leaving Vietnam and all non-Mainland locations untouched WGS-84. Force-stop Google Maps after updating, and reboot once so `system_server` loads Android 13 `GeocoderProxy` deoptimization.
+
+### 4. Circle to Search does not activate
 - Ensure `com.android.systemui` is checked in the LSPosed scope.
 - If using 3-button navigation, Circle to Search requires holding the Home button. On full-screen gestures, hold the navigation bar pill.
 - On Android 13, the fallback screenshot engine captures the screen immediately; ensure screen overlay permissions are allowed if prompted.
 
-### 4. Banking or Integrity Apps Fail
+### 5. Banking or Integrity Apps Fail
 - XApps contains **zero** root-hiding or detection-bypass code. It will never interfere with SafetyNet, Play Integrity, or banking applications.
 - If an app detects root, ensure your root manager (KernelSU/APatch/Magisk) uses its native deny-list / umount mechanisms. Alternatively, use **APK-Only Mode** which leaves system partitions 100% untouched.
 

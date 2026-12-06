@@ -8,6 +8,14 @@ const val PICK_CLIPBOARD = "clipboard_pick_apps"
 const val OPEN_EXTEND_UNLOCK = "open_extend_unlock"
 const val EXTEND_UNLOCK_FAILED = "extend_unlock_failed"
 
+internal fun parasiticLsposedHint(language: AppLanguage): String = when (language) {
+    AppLanguage.TR -> "Bağımsız LSPosed Manager yüklü değil (parazit LSPosed modu). LSPosed'ı sistem bildiriminden açın veya *#*#5776733#*#* tuşlayın."
+    AppLanguage.EN -> "Standalone LSPosed Manager is not installed (parasitic LSPosed mode). Open LSPosed from its system notification or dial *#*#5776733#*#*."
+    AppLanguage.RU -> "Отдельный LSPosed Manager не установлен (паразитный режим). Откройте LSPosed через системное уведомление или наберите *#*#5776733#*#*."
+    AppLanguage.ES -> "LSPosed Manager independiente no está instalado (modo parasitario). Ábrelo desde su notificación del sistema o marca *#*#5776733#*#*."
+    AppLanguage.ZH -> "未安装独立的 LSPosed 管理器（寄生模式）。请从系统通知打开 LSPosed 或拨号 *#*#5776733#*#*。"
+}
+
 internal fun extensionLines(language: AppLanguage): Map<String, Line> = when (language) {
     AppLanguage.TR -> mapOf(
         F.SIM_MENUS to Line("SIM ayarları: VoLTE ve Wi-Fi araması menüleri", "SIM kartı ayarlarında Xiaomi’nin kendi “VoLTE kullan” anahtarını ve Wi-Fi araması ağ tercihini (Wi-Fi tercih edilir) gösterir; yeniden başlatınca kaybolmaz. LSPosed’de Telefon (com.android.phone) kapsamını seçip telefonu yeniden başlatın"),

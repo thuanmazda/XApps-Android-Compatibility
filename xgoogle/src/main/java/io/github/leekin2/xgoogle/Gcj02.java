@@ -2,14 +2,15 @@ package io.github.leekin2.xgoogle;
 
 /**
  * WGS-84 (GPS) to GCJ-02, the offset coordinates maps of mainland China are drawn in. The
- * transform is the widely published one on the Krasovsky ellipsoid; outside the mainland box,
+ * transform is the widely published one on the Krasovsky ellipsoid; outside mainland China,
  * and in Hong Kong, Macao and Taiwan, coordinates stay as they are.
  */
 final class Gcj02 {
     private static final double A = 6378245.0, EE = 0.00669342162296594323;
 
     static boolean applies(double lat, double lng) {
-        return lat >= 0.8293 && lat <= 55.8271 && lng >= 72.004 && lng <= 137.8347 && !WgsRegions.contains(lat, lng);
+        return Double.isFinite(lat) && Double.isFinite(lng)
+                && WgsRegions.inMainlandChina(lat, lng) && !WgsRegions.contains(lat, lng);
     }
 
     /** {latitude, longitude}. */

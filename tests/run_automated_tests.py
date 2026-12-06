@@ -55,8 +55,8 @@ def test_xml_files():
 
 def test_zip_and_apk_structure(skip_packaged=False):
     print("[TEST 2/5] Validating release ZIP package and APK integrity...")
-    zip_path = "XApps-1.0.6.1-thyme-a13.zip"
-    apk_path = "XApps-1.0.6.1-thyme-a13.apk"
+    zip_path = "XApps-1.0.6.2-thyme-a13.zip"
+    apk_path = "XApps-1.0.6.2-thyme-a13.apk"
     asset_zip_path = os.path.join("xgoogle", "src", "main", "assets", "xapps-module.zip")
     
     assert os.path.exists(asset_zip_path), f"Missing {asset_zip_path}"
@@ -64,9 +64,13 @@ def test_zip_and_apk_structure(skip_packaged=False):
     # Always test bundled companion asset ZIP sync (tracked in repo)
     with zipfile.ZipFile(asset_zip_path, 'r') as z:
         assert z.testzip() is None, "Corrupted bundled xapps-module.zip"
+        assert len(z.namelist()) == 35 and "xapps.apk" not in z.namelist(), \
+            f"Unexpected entry count or xapps.apk inside bundled xapps-module.zip: {len(z.namelist())}"
         asset_prop = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in asset_prop and "version=1.0.6.1" in asset_prop and "versionCode=147" in asset_prop, \
+        assert "id=xapps" in asset_prop and "version=1.0.6.2" in asset_prop and "versionCode=148" in asset_prop, \
             f"Bundled xapps-module.zip module.prop mismatch: {asset_prop}"
+        assert z.read("module.prop") == open(os.path.join("module", "module.prop"), "rb").read(), \
+            "Bundled xapps-module.zip module.prop is out of sync with module/"
         assert z.read("boot-completed.sh") == open(os.path.join("module", "boot-completed.sh"), "rb").read(), \
             "Bundled xapps-module.zip boot-completed.sh is out of sync with module/"
         assert z.read("status.sh") == open(os.path.join("module", "status.sh"), "rb").read(), \
@@ -98,9 +102,9 @@ def test_zip_and_apk_structure(skip_packaged=False):
         cust_content = z.read("customize.sh").decode("utf-8")
         assert 'if [ "$API" -lt 33 ]; then' in cust_content, "customize.sh does not have API 33 gate!"
         prop_content = z.read("module.prop").decode("utf-8")
-        assert "id=xapps" in prop_content and "version=1.0.6.1" in prop_content and "versionCode=147" in prop_content, \
+        assert "id=xapps" in prop_content and "version=1.0.6.2" in prop_content and "versionCode=148" in prop_content, \
             f"Root module ZIP module.prop mismatch: {prop_content}"
-        print("  PASS: Root module ZIP structure, version 1.0.6.1 (147), and API 33 gate verified.")
+        print("  PASS: Root module ZIP structure, version 1.0.6.2 (148), and API 33 gate verified.")
         
     # Test APK
     with zipfile.ZipFile(apk_path, 'r') as z:
@@ -148,9 +152,31 @@ def test_coordinates_and_regions():
     test_code = """package io.github.leekin2.xgoogle;
 public class CoordinateTest {
     public static void main(String[] args) {
-        // Outside China: Vietnam (e.g. 10.8231, 106.6297) should not apply
+        // Outside China: Vietnam must NEVER trigger GCJ-02 shift
+        double[][] vietnamCoords = {
+            {10.8231, 106.6297}, // HCMC Tan Binh
+            {10.7769, 106.7009}, // HCMC central
+            {21.0285, 105.8542}, // Hanoi
+            {22.4850, 103.9750}  // Lao Cai
+        };
         if (Gcj02.applies(10.8231, 106.6297)) {
-            // Note: 10.8231 is >= 0.8293 and 106.6297 is in longitude bounds, but let's test shift logic
+            throw new AssertionError("Vietnam (10.8231, 106.6297) must NOT trigger GCJ-02");
+        }
+        for (double[] vn : vietnamCoords) {
+            if (Gcj02.applies(vn[0], vn[1])) {
+                throw new AssertionError("Vietnam coordinate triggered GCJ-02: " + vn[0] + ", " + vn[1]);
+            }
+            double[] vnShifted = Gcj02.shift(vn[0], vn[1]);
+            if (vnShifted[0] != vn[0] || vnShifted[1] != vn[1]) {
+                throw new AssertionError("Vietnam coordinate was perturbed: " + vn[0] + ", " + vn[1]);
+            }
+        }
+        // Inside Mainland China / Hainan: MUST apply GCJ-02
+        if (!Gcj02.applies(39.9042, 116.4074)) {
+            throw new AssertionError("Beijing (39.9042, 116.4074) must trigger GCJ-02");
+        }
+        if (!Gcj02.applies(18.2528, 109.5119)) {
+            throw new AssertionError("Hainan Sanya (18.2528, 109.5119) must trigger GCJ-02");
         }
         // Test zero / invalid coordinates
         double[] zero = Gcj02.shift(0.0, 0.0);
@@ -266,8 +292,11 @@ def test_xgoogle_features():
     compile_cmd = [
         javac, "-d", test_dir,
         "xgoogle/src/main/java/io/github/leekin2/xgoogle/WalletPowerPolicy.java",
+        "xgoogle/src/main/java/io/github/leekin2/xgoogle/Gcj02.java",
+        "xgoogle/src/main/java/io/github/leekin2/xgoogle/WgsRegions.java",
         os.path.join(test_dir, "XGoogleFeatureTest.java"),
         os.path.join(test_dir, "WalletPowerHotfixTest.java"),
+        os.path.join(test_dir, "MapsLocationHotfixTest.java"),
     ]
     res = subprocess.run(compile_cmd, capture_output=True, text=True)
     assert res.returncode == 0, f"Compilation failed: {res.stderr}"
@@ -283,6 +312,12 @@ def test_xgoogle_features():
     assert res_hotfix.returncode == 0, f"WalletPowerHotfixTest execution failed: {res_hotfix.stderr}\n{res_hotfix.stdout}"
     assert "ALL WALLET POWER HOTFIX REGRESSION TESTS PASSED (9/9 cases)." in res_hotfix.stdout, "WalletPowerHotfixTest failed output"
     print("  PASS: Phase 16 Wallet Power Hotfix regression suite (9/9 cases) verified.")
+
+    run_maps_cmd = [java, "-cp", test_dir, "io.github.leekin2.xgoogle.MapsLocationHotfixTest"]
+    res_maps = subprocess.run(run_maps_cmd, capture_output=True, text=True)
+    assert res_maps.returncode == 0, f"MapsLocationHotfixTest execution failed: {res_maps.stderr}\n{res_maps.stdout}"
+    assert "ALL MAPS LOCATION HOTFIX TESTS PASSED" in res_maps.stdout, "MapsLocationHotfixTest failed output"
+    print("  PASS: MapsLocationHotfixTest (57 boundary/region checks + LocationHooks/PasskeyHooks contracts) verified.")
     
     # cleanup class files
     for f in os.listdir(test_dir):
@@ -298,7 +333,12 @@ def test_xsecurity_features():
     javac, java = resolve_java_tools()
     
     test_dir = os.path.join("tests", "xsecurity")
-    compile_cmd = [javac, "-d", test_dir, os.path.join(test_dir, "XSecurityFeatureTest.java")]
+    compile_cmd = [
+        javac, "-d", test_dir,
+        "xsecurity/src/main/java/io/github/leekin2/xsecurity/NetworkHookPolicy.java",
+        os.path.join(test_dir, "XSecurityFeatureTest.java"),
+        os.path.join(test_dir, "XSecurityNetworkHotfixTest.java"),
+    ]
     res = subprocess.run(compile_cmd, capture_output=True, text=True)
     assert res.returncode == 0, f"Compilation failed: {res.stderr}"
     
@@ -307,6 +347,12 @@ def test_xsecurity_features():
     assert res.returncode == 0, f"Execution failed: {res.stderr}"
     assert "ALL XSECURITY FEATURE TESTS PASSED" in res.stdout, "XSecurity feature validation failed output"
     print("  PASS: All Phase 4 XSecurity features (SecurityCenter, Battery, IMS, FindDevice, Toolbox) verified.")
+
+    run_net_cmd = [java, "-cp", test_dir, "io.github.leekin2.xsecurity.test.XSecurityNetworkHotfixTest"]
+    res_net = subprocess.run(run_net_cmd, capture_output=True, text=True)
+    assert res_net.returncode == 0, f"XSecurityNetworkHotfixTest execution failed: {res_net.stderr}\n{res_net.stdout}"
+    assert "ALL XSECURITY NETWORK HOTFIX TESTS PASSED" in res_net.stdout, "XSecurityNetworkHotfixTest failed output"
+    print("  PASS: XSecurityNetworkHotfixTest (6/6 suites) verified.")
     
     # cleanup class files
     for f in os.listdir(test_dir):

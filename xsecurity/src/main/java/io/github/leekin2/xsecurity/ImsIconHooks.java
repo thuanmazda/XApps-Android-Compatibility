@@ -1,29 +1,32 @@
 package io.github.leekin2.xsecurity;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.util.SparseArray;
 import android.view.View;
 import android.widget.ImageView;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
 
 /**
- * Global-ROM VoLTE / VoNR status bar icons on a China HyperOS build. The SystemUI code is the
- * same in both regions (compared with the global nezha OS4.0.0.10 SystemUI); only two
- * IS_INTERNATIONAL_BUILD checks differ for this icon:
- *  - MiuiOperatorCustomizedPolicy.getMiuiOperatorConfig picks the boxed Vo/LTE and Vo/NR
- *    drawables from the carrier's getStatusBarVolteType on global, the "HD" drawable on China;
- *  - MiuiMobileIconBinder starts the VoLTE visibility collector only on global.
- * Both are reproduced here exactly as the global code runs them. Visibility still comes from
- * Xiaomi's own flows (IMS registration broadcast, VoNR state, Wi-Fi, airplane, satellite); the
- * region flag, carrier settings and IMS itself are never changed.
+ * Global-ROM VoLTE / VoNR status bar icons on a China HyperOS build.
+ * Supports both HyperOS 2-4 / API 34+ (getStatusBarVolteType + MiuiMobileIconBinder)
+ * and HyperOS 1.0 / API 33 (getVolteResId/getVonrResId + MiuiStatusBarSignalPolicy +
+ * StatusBarMobileView + HDController).
  */
 final class ImsIconHooks {
     private static final String PKG = "com.android.systemui";
     private static final String POLICY = "com.android.systemui.MiuiOperatorCustomizedPolicy";
     private static final String BINDER = "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder$bind$1$1$10";
     private static final String VIEW_MODEL = "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MiuiMobileIconViewModel";
+    private static final String SIGNAL_POLICY = "com.android.systemui.statusbar.phone.MiuiStatusBarSignalPolicy";
+    private static final String MOBILE_VIEW = "com.android.systemui.statusbar.StatusBarMobileView";
+    private static final String ICON_STATE = "com.android.systemui.statusbar.phone.StatusBarSignalPolicy$MobileIconState";
+    private static final String HD_CONTROLLER = "com.android.systemui.statusbar.policy.HDController";
+    private static final String CONTROL_CENTER = "com.android.systemui.controlcenter.ControlCenter";
 
     private final Hooks hooks;
     private final ClassLoader loader;
@@ -33,7 +36,7 @@ final class ImsIconHooks {
     void install() {
         if (!Features.enabled(Features.IMS_ICONS)) return;
         try {
-            if (Class.forName("miui.os.Build", false, loader).getField("IS_INTERNATIONAL_BUILD").getBoolean(null)) {
+            if (isInternationalBuild(loader)) {
                 hooks.info("IMS icons: global build, nothing to change");
                 return;
             }
@@ -41,13 +44,66 @@ final class ImsIconHooks {
             hooks.error("IMS icons: region unknown; original icons kept", failure);
             return;
         }
-        try { hookDrawables(); }
-        catch (Throwable failure) { hooks.error("IMS icons: drawables unavailable; original icons kept", failure); }
-        try { hookVisibility(); }
-        catch (Throwable failure) { hooks.error("IMS icons: visibility unavailable; original icons kept", failure); }
+        if (hasModernPipeline()) {
+            try { hookDrawables(); }
+            catch (Throwable failure) { hooks.error("IMS icons: drawables unavailable; original icons kept", failure); }
+            try { hookVisibility(); }
+            catch (Throwable failure) { hooks.error("IMS icons: visibility unavailable; original icons kept", failure); }
+        } else {
+            try { hookLegacyDrawables(); }
+            catch (Throwable failure) { hooks.error("IMS icons: legacy drawables unavailable; original icons kept", failure); }
+            try { hookLegacyVisibility(); }
+            catch (Throwable failure) { hooks.error("IMS icons: legacy visibility unavailable; original icons kept", failure); }
+        }
     }
 
-    /** Global branch of getMiuiOperatorConfig: volteResId / vonrResId by the carrier's drawable type. */
+    /** Lifts ControlCenter's !IS_INTERNATIONAL_BUILD gate when DATA_USAGE is enabled on a Global ROM. */
+    static void installDataUsageHelper(Hooks hooks, ClassLoader loader) {
+        if (!Features.enabled(Features.DATA_USAGE)) return;
+        try {
+            if (!isInternationalBuild(loader)) return;
+            Class<?> cc = Class.forName(CONTROL_CENTER, false, loader);
+            Method add = cc.getDeclaredMethod("addControlPanelWindow");
+            Field windowField = findField(cc, "windowView");
+            Field dataField = findField(cc, "dataUsageInfoController");
+            Method showDataUsage = windowField.getType().getMethod("showDataUsage");
+            Method setListening = dataField.getType().getMethod("setListening", boolean.class);
+            hooks.install(add, chain -> {
+                Object result = chain.proceed();
+                Object self = chain.getThisObject();
+                Object window = windowField.get(self);
+                Object controller = dataField.get(self);
+                if (window != null && controller != null && Boolean.TRUE.equals(showDataUsage.invoke(window))) {
+                    setListening.invoke(controller, true);
+                }
+                return result;
+            });
+            hooks.info("IMS/SystemUI: Global Control Center data usage helper ready");
+        } catch (Throwable failure) {
+            hooks.error("IMS/SystemUI: Global Control Center data usage helper unavailable", failure);
+        }
+    }
+
+    private static boolean isInternationalBuild(ClassLoader loader) throws ReflectiveOperationException {
+        try {
+            return Class.forName("miui.os.Build", false, loader).getField("IS_INTERNATIONAL_BUILD").getBoolean(null);
+        } catch (ReflectiveOperationException first) {
+            return Class.forName("miuix.os.Build", false, loader).getField("IS_INTERNATIONAL_BUILD").getBoolean(null);
+        }
+    }
+
+    private boolean hasModernPipeline() {
+        try {
+            Class<?> policy = Class.forName(POLICY, false, loader);
+            policy.getDeclaredMethod("getStatusBarVolteType", int.class);
+            Class.forName(BINDER, false, loader);
+            return true;
+        } catch (ReflectiveOperationException missing) {
+            return false;
+        }
+    }
+
+    /** Global branch of getMiuiOperatorConfig: volteResId / vonrResId by the carrier's drawable type (HyperOS 2-4). */
     private void hookDrawables() throws Exception {
         Class<?> policy = Class.forName(POLICY, false, loader);
         Method config = policy.getDeclaredMethod("getMiuiOperatorConfig", int.class);
@@ -61,7 +117,7 @@ final class ImsIconHooks {
             int kind = (Integer) type.invoke(chain.getThisObject(), slot);
             Context ctx = (Context) context.get(chain.getThisObject());
             int volte = drawable(ctx, volteName(kind));
-            int vonr = drawable(ctx, kind == 1 || kind == 2 ? "stat_sys_signal_vonr_no_frame" : "stat_sys_signal_vonr");
+            int vonr = drawable(ctx, vonrName(kind));
             if (volte != 0 && vonr != 0) {
                 field(result.getClass(), "volteResId").setInt(result, volte);
                 field(result.getClass(), "vonrResId").setInt(result, vonr);
@@ -71,15 +127,177 @@ final class ImsIconHooks {
         hooks.info("IMS icons: global Vo/LTE and Vo/NR drawables ready");
     }
 
-    private static String volteName(int kind) {
-        switch (kind) {
-            case 1: return "stat_sys_signal_volte_4g";
-            case 2: return "stat_sys_signal_volte_no_frame";
-            case 3: return "stat_sys_signal_volte_hd_voice";
-            case 4: return "stat_sys_signal_hd_big";
-            case 5: return "stat_sys_signal_volte_vo4g";
-            default: return "stat_sys_signal_volte";
+    /** HyperOS 1.0 / API 33: MiuiOperatorCustomizedPolicy#getVolteResId(int) and getVonrResId(int). */
+    private void hookLegacyDrawables() throws Exception {
+        Class<?> policy = Class.forName(POLICY, false, loader);
+        Method getVolteResId = policy.getDeclaredMethod("getVolteResId", int.class);
+        Method getVonrResId = policy.getDeclaredMethod("getVonrResId", int.class);
+        Method transformVolte = policy.getDeclaredMethod("transformVolteDrawableId", int.class);
+        Method transformVonr = policy.getDeclaredMethod("transformVonrDrawableId", int.class);
+        Method getConfig = policy.getDeclaredMethod("getMiuiOperatorConfig", int.class);
+        Field contextField = field(policy, "mContext");
+        Field noMccField = optionalField(policy, "mNoMccMncResources");
+        Field mccArrayField = optionalField(policy, "mMccMncResouresArray");
+
+        hooks.install(getVolteResId, chain -> {
+            Object self = chain.getThisObject();
+            int slot = (Integer) chain.getArg(0);
+            Context ctx = (Context) contextField.get(self);
+            int kind = resolveLegacyVolteType(ctx, self, noMccField, mccArrayField, slot);
+            int id = (Integer) transformVolte.invoke(self, kind);
+            if (id != 0) return id;
+            int byName = drawable(ctx, volteName(kind));
+            return byName != 0 ? byName : chain.proceed();
+        });
+
+        hooks.install(getVonrResId, chain -> {
+            Object self = chain.getThisObject();
+            int slot = (Integer) chain.getArg(0);
+            Context ctx = (Context) contextField.get(self);
+            int kind = resolveLegacyVolteType(ctx, self, noMccField, mccArrayField, slot);
+            int id = (Integer) transformVonr.invoke(self, kind);
+            if (id != 0) return id;
+            int byName = drawable(ctx, vonrName(kind));
+            return byName != 0 ? byName : chain.proceed();
+        });
+
+        // Ensure cached MiuiOperatorConfig entries created before hook init also get global drawables.
+        hooks.install(getConfig, chain -> {
+            Object cfg = chain.proceed();
+            if (cfg == null) return null;
+            Object self = chain.getThisObject();
+            int slot = (Integer) chain.getArg(0);
+            Context ctx = (Context) contextField.get(self);
+            int hdBig = drawable(ctx, "stat_sys_signal_hd_big");
+            int kind = resolveLegacyVolteType(ctx, self, noMccField, mccArrayField, slot);
+            if (kind != 4 && hdBig != 0) {
+                Field volteField = field(cfg.getClass(), "volteResId");
+                Field vonrField = field(cfg.getClass(), "vonrResId");
+                if (volteField.getInt(cfg) == hdBig) {
+                    int volte = (Integer) transformVolte.invoke(self, kind);
+                    if (volte != 0) volteField.setInt(cfg, volte);
+                }
+                if (vonrField.getInt(cfg) == hdBig) {
+                    int vonr = (Integer) transformVonr.invoke(self, kind);
+                    if (vonr != 0) vonrField.setInt(cfg, vonr);
+                }
+            }
+            return cfg;
+        });
+
+        hooks.info("IMS icons: legacy (API 33) global Vo/LTE and Vo/NR drawables ready");
+    }
+
+    private static int resolveLegacyVolteType(Context ctx, Object policy, Field noMccField,
+            Field mccArrayField, int slot) {
+        if (ctx == null) return 0;
+        try {
+            int customId = ctx.getResources().getIdentifier("customized_status_bar_volte_drawable_type", "integer", PKG);
+            int slotResId = ctx.getResources().getIdentifier("status_bar_volte_drawable_type", "integer", PKG);
+            Resources baseRes = noMccField == null ? null : (Resources) noMccField.get(policy);
+            int customType = (baseRes != null && customId != 0) ? baseRes.getInteger(customId) : -1;
+            int slotType = -1;
+            if (customType == -1 && mccArrayField != null && slotResId != 0) {
+                Object arrObj = mccArrayField.get(policy);
+                if (arrObj instanceof SparseArray<?> arr && arr.get(slot) instanceof Resources r) {
+                    slotType = r.getInteger(slotResId);
+                }
+            }
+            return NetworkHookPolicy.resolveLegacyVolteType(customType, slotType);
+        } catch (Throwable ignored) {
+            return 0;
         }
+    }
+
+    /** HyperOS 1.0 / API 33 visibility: StatusBarMobileView + MiuiStatusBarSignalPolicy + HDController. */
+    private void hookLegacyVisibility() throws Exception {
+        Class<?> stateCls = Class.forName(ICON_STATE, false, loader);
+        Field showNewHdField = field(stateCls, "showNewHD");
+        Field volteField = field(stateCls, "volte");
+        Field hideVolteField = field(stateCls, "hideVolte");
+        Field roamingField = field(stateCls, "roaming");
+        Field wifiField = field(stateCls, "wifiAvailable");
+        Field showOnWifiDripField = optionalField(stateCls, "showVolteWhenWifiOnAndDripEnd");
+
+        Class<?> signalPolicy = Class.forName(SIGNAL_POLICY, false, loader);
+        Field mobileStatesField = findField(signalPolicy, "mMobileStates");
+        for (Method m : signalPolicy.getDeclaredMethods()) {
+            String name = m.getName();
+            if ("setMobileDataIndicators".equals(name) || "setSubs".equals(name)) {
+                hooks.install(m, chain -> {
+                    Object result = chain.proceed();
+                    Object list = mobileStatesField.get(chain.getThisObject());
+                    if (list instanceof List<?> states) {
+                        for (Object s : states) {
+                            if (s != null && stateCls.isInstance(s)) showNewHdField.setBoolean(s, false);
+                        }
+                    }
+                    return result;
+                });
+            }
+        }
+
+        Class<?> hdController = Class.forName(HD_CONTROLLER, false, loader);
+        Method hdVisible = hdController.getDeclaredMethod("isVisible");
+        hooks.constant(hdVisible, false);
+
+        Class<?> mobileView = Class.forName(MOBILE_VIEW, false, loader);
+        Field mVolte = field(mobileView, "mVolte");
+        Field mSmallHd = field(mobileView, "mSmallHd");
+        Field mSmallRoaming = field(mobileView, "mSmallRoaming");
+        Field mMobileRoaming = field(mobileView, "mMobileRoaming");
+        Field mDripEnd = optionalField(mobileView, "mDripEnd");
+
+        for (String methodName : new String[]{"initViewState", "updateState"}) {
+            Method target = mobileView.getDeclaredMethod(methodName, stateCls);
+            hooks.install(target, chain -> {
+                Object state = chain.getArg(0);
+                if (state != null) showNewHdField.setBoolean(state, false);
+                Object result = chain.proceed();
+                if (state != null) {
+                    Object self = chain.getThisObject();
+                    applyLegacyGlobalVisibility(
+                            (ImageView) mSmallRoaming.get(self),
+                            (ImageView) mSmallHd.get(self),
+                            (ImageView) mMobileRoaming.get(self),
+                            (ImageView) mVolte.get(self),
+                            roamingField.getBoolean(state),
+                            volteField.getBoolean(state),
+                            hideVolteField.getBoolean(state),
+                            mDripEnd != null && mDripEnd.getBoolean(self),
+                            wifiField.getBoolean(state),
+                            showOnWifiDripField != null && showOnWifiDripField.getBoolean(state));
+                }
+                return result;
+            });
+        }
+        hooks.info("IMS icons: legacy (API 33) global VoLTE visibility ready");
+    }
+
+    private static void applyLegacyGlobalVisibility(ImageView smallRoaming, ImageView smallHd,
+            ImageView mobileRoaming, ImageView volteView, boolean roaming, boolean volte,
+            boolean hideVolte, boolean dripEnd, boolean wifiAvailable, boolean showVolteWhenWifiOnAndDripEnd) {
+        if (smallRoaming != null) smallRoaming.setVisibility(View.GONE);
+        if (smallHd != null) smallHd.setVisibility(View.GONE);
+        if (mobileRoaming != null) mobileRoaming.setVisibility(roaming ? View.VISIBLE : View.GONE);
+        if (volteView != null) {
+            boolean show = legacyVolteVisible(volte, hideVolte, dripEnd, wifiAvailable, showVolteWhenWifiOnAndDripEnd);
+            volteView.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** Exact global-ROM StatusBarMobileView VoLTE visibility policy. */
+    static boolean legacyVolteVisible(boolean volte, boolean hideVolte, boolean dripEnd,
+            boolean wifiAvailable, boolean showVolteWhenWifiOnAndDripEnd) {
+        return NetworkHookPolicy.legacyVolteVisible(volte, hideVolte, dripEnd, wifiAvailable, showVolteWhenWifiOnAndDripEnd);
+    }
+
+    static String volteName(int kind) {
+        return NetworkHookPolicy.volteDrawableName(kind);
+    }
+
+    static String vonrName(int kind) {
+        return NetworkHookPolicy.vonrDrawableName(kind);
     }
 
     private static int drawable(Context context, String name) {
@@ -88,9 +306,8 @@ final class ImsIconHooks {
     }
 
     /**
-     * The binder coroutine runs, on global only:
+     * The binder coroutine runs, on global only (HyperOS 2-4 / API 34+):
      *   collectLatest(combine(flowCombine(vm.volteVisibleGlobal, dripEnd, $1), vm.satelliteVisible, vm.isVisible, $2), $3)
-     * Run the same chain with Xiaomi's own $1/$2/$3 lambdas when the region check would skip it.
      */
     private void hookVisibility() throws Exception {
         Class<?> binder = Class.forName(BINDER, false, loader);
@@ -149,6 +366,19 @@ final class ImsIconHooks {
         Field field = owner.getDeclaredField(name);
         field.setAccessible(true);
         return field;
+    }
+
+    private static Field optionalField(Class<?> owner, String name) {
+        try { return field(owner, name); }
+        catch (NoSuchFieldException missing) { return null; }
+    }
+
+    private static Field findField(Class<?> owner, String name) throws NoSuchFieldException {
+        for (Class<?> cur = owner; cur != null; cur = cur.getSuperclass()) {
+            try { return field(cur, name); }
+            catch (NoSuchFieldException ignored) { }
+        }
+        throw new NoSuchFieldException(owner.getName() + "." + name);
     }
 
     private static Object call(Method method, Object target, Object... args) throws Throwable {

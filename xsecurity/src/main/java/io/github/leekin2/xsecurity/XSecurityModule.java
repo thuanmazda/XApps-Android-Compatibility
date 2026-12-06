@@ -50,6 +50,7 @@ public final class XSecurityModule extends XposedModule {
             new ExtendUnlockHooks(hooks, param.getClassLoader()).install();
             new ClockSecondsHooks(hooks, param.getClassLoader()).install();
             new ImsIconHooks(hooks, param.getClassLoader()).install();
+            ImsIconHooks.installDataUsageHelper(hooks, param.getClassLoader());
         } else if (PHONE.equals(name) && (process == null || process.equals(PHONE))) {
             new PhoneHooks(hooks, param.getClassLoader()).install();
         } else if ("com.miui.securityadd".equals(name) && (process == null || process.equals(name))

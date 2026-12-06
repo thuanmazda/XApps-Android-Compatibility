@@ -23,10 +23,14 @@ final class LocationHooks {
             Method fromConfig = supplier.getDeclaredMethod("createFromConfig", Context.class, String.class, int.class, int.class);
             Method create = supplier.getDeclaredMethod("create", Context.class, String.class, String.class, String.class, String.class);
             // The providers are created once at boot; keep ART from inlining the config call into them.
-            for (String caller : new String[]{"ProxyLocationProvider", "ProxyGeocodeProvider"}) {
+            for (String caller : new String[]{
+                    "com.android.server.location.provider.proxy.ProxyLocationProvider",
+                    "com.android.server.location.provider.proxy.ProxyGeocodeProvider",
+                    "com.android.server.location.GeocoderProxy"}) {
                 try {
-                    Class<?> type = Class.forName("com.android.server.location.provider.proxy." + caller, false, loader);
+                    Class<?> type = Class.forName(caller, false, loader);
                     for (java.lang.reflect.Constructor<?> constructor : type.getDeclaredConstructors()) hooks.deoptimize(constructor);
+                    hooks.deoptimizeCallers(type, "createAndRegister", "create");
                 } catch (ClassNotFoundException ignored) { }
             }
             hooks.install(fromConfig, chain -> {

@@ -57,10 +57,12 @@ final class PrivacyHooks {
     private void operator(DexTargets targets) {
         answer(targets, "op_listen", "void", null, new Class<?>[] {Context.class}, true, "listenNetworkState---->");
         answer(targets, "op_history", "void", null, new Class<?>[0], false, "HistoryPostThread", "post history result:");
-        answer(targets, "op_http", "boolean", false, new Class<?>[] {String.class, byte[].class}, null,
-                "sendHttpFallbackRequest()", "application/encrypted-json");
-        answer(targets, "op_https", "boolean", false, new Class<?>[] {String.class, byte[].class, byte[].class}, null,
+        boolean httpsHooked = answer(targets, "op_https", "boolean", false,
+                new Class<?>[] {String.class, byte[].class, byte[].class}, null,
                 "sendHttpRequest() path =", "application/encrypted-json");
+        answerOptional(targets, "op_http", "boolean", false, new Class<?>[] {String.class, byte[].class}, null,
+                httpsHooked, "privacy: op_http merged into op_https on this build",
+                "sendHttpFallbackRequest()", "application/encrypted-json");
     }
 
     /** China Telecom terminal registration: the trigger and the upload itself. */
@@ -88,9 +90,11 @@ final class PrivacyHooks {
 
     /** The ad service's app usage profile: it gets "never used" instead of the real usage times. */
     private void adUsage(DexTargets targets) {
-        answer(targets, "ad_last_used", "long", -1L, new Class<?>[] {String.class, long.class, long.class}, null,
+        boolean lastUsedHooked = answer(targets, "ad_last_used", "long", -1L,
+                new Class<?>[] {String.class, long.class, long.class}, null,
                 "AppUsageStateModel", "getLastUsedTime start:");
-        answer(targets, "ad_first_active", "long", -1L, new Class<?>[] {Context.class, String.class}, null,
+        answerOptional(targets, "ad_first_active", "long", -1L, new Class<?>[] {Context.class, String.class}, null,
+                lastUsedHooked, "privacy: ad_first_active absent in this MSA build",
                 "getFirstActiveTime pkg=");
     }
 
@@ -98,8 +102,13 @@ final class PrivacyHooks {
      * Makes the one method with this shape answer {@code value}. {@code isStatic} null accepts both.
      * Not found, or found more than once: nothing is hooked.
      */
-    private void answer(DexTargets targets, String name, String returnType, Object value, Class<?>[] params,
+    private boolean answer(DexTargets targets, String name, String returnType, Object value, Class<?>[] params,
             Boolean isStatic, String... strings) {
+        return answerOptional(targets, name, returnType, value, params, isStatic, false, null, strings);
+    }
+
+    private boolean answerOptional(DexTargets targets, String name, String returnType, Object value,
+            Class<?>[] params, Boolean isStatic, boolean primaryHooked, String optionalNote, String... strings) {
         try {
             List<Method> found = new ArrayList<>();
             for (Method method : targets.usingStrings("privacy_" + name, returnType, strings)) {
@@ -109,13 +118,15 @@ final class PrivacyHooks {
                 found.add(method);
             }
             if (found.size() != 1) {
-                hooks.info("privacy: " + name + " not unique (" + found.size() + "), left alone");
-                return;
+                hooks.info(NetworkHookPolicy.formatPrivacyMissMessage(name, found.size(), primaryHooked, optionalNote));
+                return false;
             }
             hooks.constant(found.get(0), value);
             installed++;
+            return true;
         } catch (Throwable failure) {
             hooks.error("privacy: " + name + " unavailable", failure);
+            return false;
         }
     }
 }

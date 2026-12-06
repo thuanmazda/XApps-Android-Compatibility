@@ -236,6 +236,10 @@ final class PasskeyHooks {
      * Xiaomi's defaults at start; skip those two setters so the user's choice stays.
      */
     private static void hookSecurity(HookInstaller hooks, ClassLoader loader, String apkPath) throws Exception {
+        if (!AndroidVersionCompat.supportsCredentialManager()) {
+            hooks.info("PASSKEY: Security credential defaults require Android 14+ (skipped on Android 13)");
+            return;
+        }
         try (DexKitBridge bridge = dexKit(apkPath)) {
             List<ClassData> classes = new ArrayList<>();
             for (String name : new String[]{"Lcom/miui/securitycenter/Application;", "Lcom/miui/securitycenter/service/CacheService;"}) {
@@ -254,7 +258,7 @@ final class PasskeyHooks {
                         .addInvoke(setter[0]).addInvoke(put)));
                 if (helper.size() != 1) continue;
                 hooks.deoptimize(helper.get(0).getMethodInstance(loader));
-                MethodMatcher caller = MethodMatcher.create().addInvoke(helper.get(0).toString());
+                MethodMatcher caller = MethodMatcher.create().addInvoke(helper.get(0).getDescriptor());
                 if (setter.length == 2) caller.addEqString(setter[1]); else caller.usingEqStrings(setter[1], setter[2]);
                 for (MethodData data : bridge.findMethod(FindMethod.create().searchInClass(classes).matcher(caller))) {
                     hooks.install(data.getMethodInstance(loader), chain ->

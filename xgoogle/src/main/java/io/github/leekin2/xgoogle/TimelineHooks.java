@@ -115,6 +115,7 @@ final class TimelineHooks {
         try {
             double lat = index == 0 ? (Double) value : location.getLatitude();
             double lng = index == 1 ? (Double) value : location.getLongitude();
+            if (!Gcj02.applies(lat, lng)) return value;
             return Gcj02.shift(lat, lng)[index];
         } finally {
             reading[0] = false;
@@ -130,8 +131,13 @@ final class TimelineHooks {
                 Class<?>[] types = constructor.getParameterTypes();
                 if (types.length < 2 || types[0] != int.class || types[1] != int.class) continue;
                 hooks.install(constructor, chain -> {
+                    Object rawLat = chain.getArg(0);
+                    Object rawLng = chain.getArg(1);
+                    if (!(rawLat instanceof Integer) || !(rawLng instanceof Integer)) return chain.proceed();
+                    double lat = (Integer) rawLat / 1e7, lng = (Integer) rawLng / 1e7;
+                    if (!Gcj02.applies(lat, lng)) return chain.proceed();
                     Object[] args = chain.getArgs().toArray();
-                    double[] gcj = Gcj02.shift((Integer) args[0] / 1e7, (Integer) args[1] / 1e7);
+                    double[] gcj = Gcj02.shift(lat, lng);
                     args[0] = (int) Math.round(gcj[0] * 1e7);
                     args[1] = (int) Math.round(gcj[1] * 1e7);
                     return chain.proceed(args);

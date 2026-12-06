@@ -32,7 +32,10 @@ final class SecurityHooks {
 
     // Processes of the Security app. Each hook runs only where the code it changes runs; the other
     // processes (.cache, :cache, .uniauth) get nothing, so they stay out of the log too.
-    private static final int MAIN = 1, REMOTE = 2, UI = 4, POWER_PROC = 8, BOOT = 16;
+    private static final int MAIN = NetworkHookPolicy.SEC_MAIN, REMOTE = NetworkHookPolicy.SEC_REMOTE,
+            UI = NetworkHookPolicy.SEC_UI, POWER_PROC = NetworkHookPolicy.SEC_POWER_PROC, BOOT = NetworkHookPolicy.SEC_BOOT;
+    /** Processes hosting the SIM lock success dialogs (manifest: .bootaware and the main process). */
+    static final int SIM_DIALOG_PROCESSES = NetworkHookPolicy.SIM_DIALOG_PROCESSES;
 
     static int processFlag(String process) {
         if (process == null || process.equals("com.miui.securitycenter")) return MAIN;
@@ -65,7 +68,8 @@ final class SecurityHooks {
         if (in(here, REMOTE) && Features.enabled(Features.NET_QUOTA_KEEP)) run("keep mobile data", () -> new SecurityExtraHooks(hooks, loader).keepMobileData());
         if (in(here, REMOTE) && Features.enabled(Features.NET_HOTSPOT_KEEP)) run("keep hotspot", () -> new SecurityExtraHooks(hooks, loader).keepHotspot());
         if (in(here, MAIN) && Features.enabled(Features.NET_APP_CONTROLS)) run("per-app network controls", () -> new NetworkControlHooks(hooks, loader).install());
-        if (in(here, BOOT) && Features.enabled(Features.SIM_SUCCESS_DIALOG_OFF)) run("SIM verification dialog", this::simSuccessDialog);
+        // SuccessDialogActivity runs in .bootaware, SuccessDialogNormalActivity in the main process.
+        if (in(here, SIM_DIALOG_PROCESSES) && Features.enabled(Features.SIM_SUCCESS_DIALOG_OFF)) run("SIM verification dialog", this::simSuccessDialog);
         if (in(here, MAIN | REMOTE) && Features.enabled(Features.POWER_SAVE_BOOT)) {
             try (DexTargets targets = new DexTargets(loader, apkPath, dataDir)) {
                 run("Battery Saver boot preference", () -> new BatterySaverBootHooks(hooks).install(targets));
@@ -1184,28 +1188,39 @@ final class SecurityHooks {
         if (hooked == 0) throw new NoSuchMethodException("No getter reads " + key);
     }
 
+    static final String[] SIM_DIALOGS = NetworkHookPolicy.SIM_DIALOGS;
+
     /** The "SIM security verification completed" dialog shown after boot closes at once. */
     private void simSuccessDialog() throws Throwable {
-        for (String name : new String[]{"com.miui.simlock.activity.SuccessDialogActivity",
-                "com.miui.simlock.activity.SuccessDialogNormalActivity"}) {
+        java.util.Set<String> dialogs = java.util.Set.of(SIM_DIALOGS);
+        // SuccessDialogNormalActivity only inherits SuccessDialogActivity.onCreate; hook each declared
+        // onCreate once, and never a framework one (android.app.Activity).
+        java.util.Set<Method> creates = new java.util.LinkedHashSet<>();
+        for (String name : SIM_DIALOGS) {
             Class<?> activity;
             try {
                 activity = Class.forName(name, false, loader);
             } catch (ClassNotFoundException missing) {
                 continue;
             }
-            Method create;
-            try {
-                create = activity.getDeclaredMethod("onCreate", android.os.Bundle.class);
-            } catch (NoSuchMethodException inherited) {
-                continue;
-            }
+            Method create = simDialogOnCreate(activity);
+            if (create != null) creates.add(create);
+        }
+        if (creates.isEmpty()) throw new NoSuchMethodException("SuccessDialogActivity.onCreate(Bundle)");
+        for (Method create : creates) {
             hooks.install(create, chain -> {
                 Object result = chain.proceed();
-                ((android.app.Activity) chain.getThisObject()).finish();
+                Object self = chain.getThisObject();
+                if (self instanceof android.app.Activity activity && dialogs.contains(self.getClass().getName())) activity.finish();
                 return result;
             });
         }
+    }
+
+    /** onCreate(Bundle) declared by the activity or its SIM lock superclasses; null when only the framework has it. */
+    static Method simDialogOnCreate(Class<?> activity) {
+        return NetworkHookPolicy.findDeclaredMethodInHierarchy(
+                activity, "com.miui.simlock.", "onCreate", android.os.Bundle.class);
     }
 
     /** Super resolution / frame insertion (YSRE) and the GPU tuner's support answer. */

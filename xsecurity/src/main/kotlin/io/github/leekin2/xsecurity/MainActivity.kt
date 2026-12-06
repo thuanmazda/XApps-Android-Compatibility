@@ -166,8 +166,14 @@ class MainActivity : ComponentActivity() {
         remote.edit().putBoolean(key, value).apply()
         local.edit().putBoolean(key, value).apply()
         state = state.copy(values = state.values + (key to value))
-        if (key in Features.CORE_PATCH || key in arrayOf(Features.FLAG_SECURE, Features.POWER_SAVE_REFRESH, Features.POWER_SAVE_BRIGHTNESS)) {
+        if (key in Features.CORE_PATCH || key in arrayOf(
+                Features.FLAG_SECURE, Features.POWER_SAVE_REFRESH, Features.POWER_SAVE_BRIGHTNESS,
+                Features.DARK_MODE_ALL_APPS, Features.STORE_FORCE_CHOOSER, Features.STORE_GETAPPS_MINI,
+                Features.THEME_FIX_RESET, Features.CLIPBOARD_WHITELIST, Features.FREEFORM_MOTION_CUES,
+                Features.VOLUME_SAFETY_OFF, Features.NOTIFY_SHORT_VIBRATION)) {
             Toast.makeText(this, io.github.leekin2.xsecurity.ui.frameworkRestartHint(state.language), Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, texts.restartHint, Toast.LENGTH_SHORT).show()
         }
         if (value) XSecurityApp.current()?.let(::requestMissingScope)
     }
@@ -216,12 +222,26 @@ class MainActivity : ComponentActivity() {
 
     /** Opens XSecurity's page in LSPosed (or LSPosed's main screen where links are ignored). */
     private fun openLsposed() {
+        val managerPackage = "org.lsposed.manager"
+        val managerInstalled = runCatching { packageManager.getPackageInfo(managerPackage, 0) }.isSuccess
+        if (!managerInstalled) {
+            if (state.connected == true) {
+                XSecurityApp.current()?.let { service ->
+                    getSharedPreferences("xsecurity_scope", MODE_PRIVATE).edit().clear().apply()
+                    requestMissingScope(service)
+                }
+                Toast.makeText(this, io.github.leekin2.xsecurity.ui.parasiticLsposedHint(state.language), Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, texts.notConnected, Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         val user = android.os.Process.myUid() / 100000
-        val module = Intent(Intent.ACTION_MAIN).setComponent(ComponentName("org.lsposed.manager", "org.lsposed.manager.ui.activity.MainActivity"))
+        val module = Intent(Intent.ACTION_MAIN).setComponent(ComponentName(managerPackage, "org.lsposed.manager.ui.activity.MainActivity"))
             .setData(Uri.parse("module://$packageName:$user"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         runCatching { startActivity(module) }
-            .recoverCatching { startActivity(packageManager.getLaunchIntentForPackage("org.lsposed.manager")!!) }
+            .recoverCatching { startActivity(packageManager.getLaunchIntentForPackage(managerPackage)!!) }
             .onFailure { Toast.makeText(this, texts.notConnected, Toast.LENGTH_SHORT).show() }
     }
 
@@ -265,7 +285,8 @@ class MainActivity : ComponentActivity() {
             // Root is proven by "id -u" printing 0; a process that is already gone is not a failure.
             // Processes are found by exact name: "pkill -f" would also match (and kill) this shell.
             val names = "com.miui.securitycenter com.miui.securitycenter.remote com.miui.securitycenter.power " +
-                "com.miui.securitycenter:ui com.miui.securitycenter.bootaware com.miui.powerkeeper com.xiaomi.joyose com.android.updater com.android.thememanager com.miui.guardprovider com.xiaomi.finddevice com.android.settings com.android.mms com.miui.home"
+                "com.miui.securitycenter:ui com.miui.securitycenter.bootaware com.miui.powerkeeper com.xiaomi.joyose com.android.updater com.android.thememanager com.miui.guardprovider com.xiaomi.finddevice com.android.settings com.android.mms com.miui.home " +
+                "com.android.systemui com.android.phone com.mobiletools.systemhelper com.miui.systemAdSolution com.xiaomi.registration com.miui.misightservice"
             val ok = runCatching {
                 val process = ProcessBuilder("su", "-c",
                     "id -u; am force-stop com.miui.securityadd; am force-stop com.miui.securitycenter; am force-stop com.android.updater; " +

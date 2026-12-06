@@ -73,12 +73,17 @@ final class NetworkControlHooks {
             throws ReflectiveOperationException {
         if (app == null) return false;
         int id = uid.getInt(app);
-        // Never expose platform/shared service UIDs or managed-profile apps as ordinary apps.
-        if (id < 10000 || id >= 100000) return false;
         Object value = name.get(app);
-        if (value == null || value.toString().isEmpty()) return false;
-        String pkg = value.toString();
-        return !Boolean.TRUE.equals(firewall.invoke(null, pkg)) && !Boolean.TRUE.equals(background.invoke(null, pkg));
+        String pkg = value == null ? null : value.toString();
+        if (pkg == null || pkg.isEmpty() || id < 10000 || id >= 100000) return false;
+        boolean protectedFw = Boolean.TRUE.equals(firewall.invoke(null, pkg));
+        boolean protectedBg = Boolean.TRUE.equals(background.invoke(null, pkg));
+        return isEligibleApp(id, pkg, protectedFw, protectedBg);
+    }
+
+    /** Exposes only user-0 non-platform UIDs [10000, 100000) not protected by Xiaomi's presets. */
+    static boolean isEligibleApp(int uid, String pkg, boolean protectedFirewall, boolean protectedBackground) {
+        return NetworkHookPolicy.isEligibleFirewallApp(uid, pkg, protectedFirewall, protectedBackground);
     }
 
     private static Field field(Class<?> owner, String name) throws NoSuchFieldException {

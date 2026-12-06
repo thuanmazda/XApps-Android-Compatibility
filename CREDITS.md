@@ -11,7 +11,7 @@
 | Role | Contributor | Scope of Contribution |
 | :--- | :--- | :--- |
 | **Original Creator & Lead Developer** | **[@Leekin2](https://github.com/Leekin2)** | Created XApps; designed XGoogle, XSecurity, and XNotify architecture; authored original LSPosed hooks, root module packaging, and HyperOS features. |
-| **Compatibility Editor & Port Maintainer** | **[@thuanmazda](https://github.com/thuanmazda)** | Ported XApps to Android 13 (API 33) for Xiaomi Mi 10S (`thyme`); authored the Multi-ROM Architecture (MIUI 13 to HyperOS 3.0 / Android 11 to 16), ROM detection engine, version-aware hook registry, dynamic resource resolver, root module minimization, and 14-suite automated verification harness. |
+| **Compatibility Editor & Port Maintainer** | **[@thuanmazda](https://github.com/thuanmazda)** | Ported XApps to Android 13 (API 33) for Xiaomi Mi 10S (`thyme`); authored the Multi-ROM Architecture (MIUI 13 to HyperOS 3.0 / Android 11 to 16), ROM detection engine, version-aware hook registry, dynamic resource resolver, root module minimization, 14-suite automated verification harness, and HyperOS 1.0 Wallet/Network/Maps hotfixes (`1.0.6.1`–`1.0.6.2`). |
 
 ---
 
@@ -31,7 +31,7 @@ We gratefully acknowledge the foundational open-source projects, libraries, and 
 - **[HyperPasskey](https://github.com/Howard20181/HyperPasskey)** by `@Howard20181` (GPL-3.0): Passkey hybrid service hooks.
 - **[GPhotosUnlimited](https://github.com/Rev4N1/GPhotosUnlimited)** by `@Rev4N1` (GPL-3.0): Google Photos unlimited storage profile spoofing approach.
 - **[ReLocationReportEnabler](https://github.com/SherlockChiang/ReLocationReportEnabler)** by `@SherlockChiang` (MIT): Google Maps Timeline worldwide geocoder ideas.
-- **[OpenStreetMap Contributors](https://www.openstreetmap.org/copyright)** (ODbL 1.0): Boundary polygon relations for Hong Kong, Macao, and Taiwan.
+- **[OpenStreetMap Contributors](https://www.openstreetmap.org/copyright)** (ODbL 1.0): Boundary polygon relations for Mainland China (relation 270056), Hong Kong, Macao, and Taiwan.
 - **[Motion Cues Analysis](https://gist.github.com/xrh0905/978c53f427681a6d1db634d043401cd9)** by `@xrh0905`: Floating window touch-block fix design.
 - **[LuckyTool](https://github.com/luckyzyx/LuckyTool)**: Additional system tuning and resource lookup references.
 - **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0): Xiaomi HyperOS style Jetpack Compose UI component library.

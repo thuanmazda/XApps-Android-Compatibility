@@ -98,14 +98,14 @@ jobs:
 
       - name: Validate Archive Integrity
         run: |
-          unzip -t XApps-1.0.6.1-thyme-a13.zip
-          unzip -t XApps-1.0.6.1-thyme-a13.apk
-          unzip -t XApps-1.0.6.1-thyme-a13-debug.apk
+          unzip -t XApps-1.0.6.2-thyme-a13.zip
+          unzip -t XApps-1.0.6.2-thyme-a13.apk
+          unzip -t XApps-1.0.6.2-thyme-a13-debug.apk
 
       - name: Generate and Verify SHA-256 Checksums
         run: |
           sha256sum -c SHA256SUMS.txt
-          sha256sum XApps-1.0.6.1-thyme-a13.apk XApps-1.0.6.1-thyme-a13-debug.apk XApps-1.0.6.1-thyme-a13.zip > GITHUB_SHA256SUMS.txt
+          sha256sum XApps-1.0.6.2-thyme-a13.apk XApps-1.0.6.2-thyme-a13-debug.apk XApps-1.0.6.2-thyme-a13.zip > GITHUB_SHA256SUMS.txt
           cat GITHUB_SHA256SUMS.txt
 
       - name: Upload Build Artifacts

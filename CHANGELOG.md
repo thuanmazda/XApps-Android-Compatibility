@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.6.2-thyme-a13 — XApps Hotfix: XSecurity Network & Google Maps Location — by @thuanmazda
+
+**Release Tag:** `v1.0.6-thyme-a13.2` (`versionName=1.0.6.2`, `versionCode=148`)  
+**Target Baseline:** Xiaomi Mi 10S (`thyme` / `M2102J2SC`) on HyperOS 1.0 China (`V816.0.4.0.TGACNXM`), Android 13 (API 33), `arm64-v8a`, APatch + Zygisk Next + LSPosed 2.x (API 102)
+
+### Hotfix Summary
+- **Fixed Google Maps location offset outside Mainland China (`xgoogle`):**
+  - Replaced the oversized `Gcj02.applies()` bounding box (`0.8293..55.8271, 72.004..137.8347`, which shifted all of Vietnam ~394–441 m SE inside `com.google.android.apps.maps`) with an accurate Mainland China + Hainan boundary polygon derived from OpenStreetMap relation `270056` in `WgsRegions.inMainlandChina()`, while preserving `WgsRegions.contains()` WGS-84 exclusions for Hong Kong, Macao, and Taiwan and rejecting non-finite coordinates.
+  - Added early `!Gcj02.applies(lat, lng)` fast-path bypasses in `TimelineHooks.shifted()` and `shiftTimelinePoints()` so non-Mainland coordinates experience zero perturbation or rounding.
+- **Fixed Android 13 `LocationHooks` `GeocoderProxy` and `PasskeyHooks` SecurityCenter guard (`xgoogle`):**
+  - Updated `LocationHooks` to deoptimize Android 13 `com.android.server.location.GeocoderProxy` constructors and `createAndRegister`/`create` callers alongside `ProxyLocationProvider` and `ProxyGeocodeProvider` (Android 13 lacks `ProxyGeocodeProvider`).
+  - Added `!AndroidVersionCompat.supportsCredentialManager()` guard in `PasskeyHooks.hookSecurity()` to prevent Android 13 `IllegalAccessError` in `com.miui.securitycenter`, and fixed `MethodMatcher.addInvoke(helper.get(0).getDescriptor())` for Android 14+.
+- **Fixed XSecurity Network, IMS VoLTE/VoNR, Telephony, SIM Dialog, Privacy & UI on HyperOS 1.0 / API 33 (`xsecurity`):**
+  - **`ImsIconHooks` & `XSecurityModule`:** Preserved HyperOS 2–4 / API 34+ hooks and added verified HyperOS 1.0 / API 33 fallback (`MiuiOperatorCustomizedPolicy#getVolteResId`/`getVonrResId`/`getMiuiOperatorConfig` using `transformVolteDrawableId`/`transformVonrDrawableId`, `MiuiStatusBarSignalPolicy` `showNewHD` reset, `StatusBarMobileView` global visibility rules, and `HDController#isVisible` suppression of duplicate dual-SIM `"hd"` slot icons); added `ImsIconHooks.installDataUsageHelper()` to lift `ControlCenter.addControlPanelWindow()`'s `!IS_INTERNATIONAL_BUILD` gate on Global ROMs when `DATA_USAGE` is enabled.
+  - **`PhoneHooks`:** Hooked all `MiuiImsPhoneUtils#supportSecretCodeForVolteAndWfc` boolean overloads and `hideVolteOptionForOperatorCustimized(int)`, added optional `MiuiPhoneUtils` helpers (`hideVolteUiForH3GCustimized`, `isRegionSupportVoLTE`), and populated 5G/VoNR CarrierConfig display keys (`hide_enabled_5g_bool=false`, `vonr_enabled_bool`, `vonr_setting_visibility_bool`, `config_is_show_vonr_switch`, `config_show_vonr_icon_in_statusbar`) in `updateVoLTECarrierConfig` while keeping hardware `FiveGUtils.isVoNRSupported`/`isSaSupportSlot` checks intact.
+  - **`SecurityHooks.simSuccessDialog()`:** Expanded host process mask via `NetworkHookPolicy.SIM_DIALOG_PROCESSES` (`BOOT | MAIN`) and walked `com.miui.simlock.*` superclasses via `simDialogOnCreate()` so `SuccessDialogNormalActivity` (main process) hooks its inherited `SuccessDialogActivity#onCreate(Bundle)` without touching `android.app.Activity`.
+  - **`NetworkControlHooks` & `PrivacyHooks`:** Extracted shared pure-Java policy helpers into `NetworkHookPolicy`; suppressed false-positive `not unique (0)` noise for API 33 `op_http` (merged into `op_https` in `SystemHelper`) and `ad_first_active` (absent in API 33 `MSA`) strictly when the corresponding primary hook succeeded.
+  - **`MainActivity.kt`, `Texts.kt` & `ExtensionTexts.kt`:** Added restart/reboot toast hints across all XSecurity switches, extended `restartApps()` to cover `com.android.systemui`, `com.android.phone`, and privacy packages, added missing-scope re-request + localized 5-language `parasiticLsposedHint` when `org.lsposed.manager` is absent (parasitic LSPosed 2.x), and clarified in all 5 languages that `DATA_USAGE` appears on the Control Center mobile data tile while Mobile Data is on.
+- **Automated Tests, Packaging & Documentation:**
+  - Replaced the empty Vietnam assertion in `tests/run_automated_tests.py` (`test_coordinates_and_regions`) with strict `AssertionError` checks and wired `tests/xgoogle/MapsLocationHotfixTest.java` and `tests/xsecurity/XSecurityNetworkHotfixTest.java` into the 14-suite verification runner.
+  - Bumped version to `1.0.6.2` (`versionCode=148`), synchronized `xgoogle/src/main/assets/xapps-module.zip` (35 entries), and updated CI/release workflows, `NOTICE`, and compatibility reports.
+
+---
+
 ## 1.0.6.1-thyme-a13 — XApps Hotfix: XGoogle Wallet — by @thuanmazda
 
 **Release Tag:** `v1.0.6-thyme-a13.1` (`versionName=1.0.6.1`, `versionCode=147`)  
